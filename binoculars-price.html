@@ -40,40 +40,53 @@ const priceBands = ['<$10','$10–<25','$25–<50','$50–<100','$100–<200',
                     '$200–<500','$500–<1,000','$1,000–<2,000','≥$2,000'];
 
 const cats = [
-  '便携双筒望远镜','标准全尺寸双筒望远镜','高倍/大口径双筒望远镜',
-  '便携手持单筒','高倍便携单筒','专业观鸟镜/观测镜',
-  '手持夜视双筒','手持夜视单筒','头戴/头盔夜视仪','摄像双筒望远镜'
+  '便携双筒望远镜',
+  '标准全尺寸双筒望远镜',
+  '高倍双筒望远镜',
+  '大口径/低光天文双筒',
+  '便携手持单筒',
+  '高倍便携单筒',
+  '专业观鸟镜/观测镜',
+  '手持夜视双筒',
+  '手持夜视单筒',
+  '头戴/头盔夜视仪',
+  '摄像双筒望远镜'
 ];
 
-const colors = ['#5470c6','#91cc75','#fac858','#ee6666','#73c0de',
-                '#3ba272','#fc8452','#9a60b4','#ea7ccc','#48b3bd'];
+const colors = [
+  '#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de',
+  '#3ba272', '#fc8452', '#9a60b4', '#ea7ccc', '#48b3bd',
+  '#7c4dff'
+];
 
 /* ================= P8 月销量 ================= */
 const volRows = [
-  [1874, 10809,  2630, 2978,  320,    0,   0,   0, 0],
-  [   0,     0,  1394, 7733, 5565, 5609, 263,  81, 0],
-  [   0,  6414, 21305, 3289, 2026,    0, 452, 432, 0],
-  [ 229,   648,  1657, 1667, 1663,   29,   0,   0, 0],
-  [ 370,  1212,  1795, 1903,    0,    0,  39,   0, 0],
-  [  22,    33,   797,  203,    0,    0,   0,   0, 0],
-  [   0,     0,  3187, 9996, 2662,  455,   0,   0, 0],
-  [   0,     0,     0,  179,    0,    0,   0,   0, 0],
-  [   0,     0,     0,   54, 1132,  607,   0,   0, 0],
-  [   0,     0,     0,  173,  525,    0,   0,   0, 0]
+  [1874, 15866, 14035, 2756,  370,    0,   0,   0, 0], // 便携双筒望远镜
+  [   0,     0,  1394, 8261, 5565, 5609, 263,  81, 0], // 标准全尺寸双筒望远镜
+  [   0,  1190,  9142, 2184, 1566,    0, 452, 432, 0], // 高倍双筒望远镜
+  [   0,   167,   758,  799,  410,    0,   0,   0, 0], // 大口径/低光天文双筒
+  [ 229,   648,  1657, 1667, 1663,   29,   0,   0, 0], // 便携手持单筒
+  [ 370,  1212,  1795, 1903,    0,    0,  39,   0, 0], // 高倍便携单筒
+  [  22,    33,   797,  203,    0,    0,   0,   0, 0], // 专业观鸟镜/观测镜
+  [   0,     0,  3187, 9996, 2662,  455,   0,   0, 0], // 手持夜视双筒
+  [   0,     0,     0,  179,    0,    0,   0,   0, 0], // 手持夜视单筒
+  [   0,     0,     0,   54, 1132,  607,   0,   0, 0], // 头戴/头盔夜视仪
+  [   0,     0,     0,  173,  525,    0,   0,   0, 0]  // 摄像双筒望远镜
 ];
 
-/* ================= P9 月销售额（原币） ================= */
+/* ================= P9 月销售额（原币，未汇率换算） ================= */
 const amtRows = [
-  [  18721, 228719,  76675, 276494,  55296,       0,      0,      0, 0],
-  [      0,      0,  58006, 722208, 803255, 1492428, 105197, 119946, 0],
-  [      0, 109615, 785924, 240282, 319568,       0, 270148, 674640, 0],
-  [   2062,  11274,  67431, 124864, 218877,   11571,      0,      0, 0],
-  [   2819,  25325,  53189, 112918,      0,       0,  23361,      0, 0],
-  [    219,    428,  28929,  14636,      0,       0,      0,      0, 0],
-  [      0,      0, 142816, 726606, 337270,  115024,      0,      0, 0],
-  [      0,      0,      0,  12178,      0,       0,      0,      0, 0],
-  [      0,      0,      0,   5399, 167245,  145924,      0,      0, 0],
-  [      0,      0,      0,  15686,  70098,       0,      0,      0, 0]
+  [  18721, 308965, 489598, 250654,  61643,       0,      0,      0, 0], // 便携双筒望远镜
+  [      0,      0,  58006, 769464, 803255, 1492428, 105197, 119946, 0], // 标准全尺寸双筒望远镜
+  [      0,  26865, 335109, 145666, 256057,       0, 270148, 674640, 0], // 高倍双筒望远镜
+  [      0,   2504,  37892,  73200,  57164,       0,      0,      0, 0], // 大口径/低光天文双筒
+  [   2062,  11274,  67431, 124864, 218877,   11571,      0,      0, 0], // 便携手持单筒
+  [   2819,  25325,  53189, 112918,      0,       0,  23361,      0, 0], // 高倍便携单筒
+  [    219,    428,  28929,  14636,      0,       0,      0,      0, 0], // 专业观鸟镜/观测镜
+  [      0,      0, 142816, 726606, 337270,  115024,      0,      0, 0], // 手持夜视双筒
+  [      0,      0,      0,  12178,      0,       0,      0,      0, 0], // 手持夜视单筒
+  [      0,      0,      0,   5399, 167245,  145924,      0,      0, 0], // 头戴/头盔夜视仪
+  [      0,      0,      0,  15686,  70098,       0,      0,      0, 0]  // 摄像双筒望远镜
 ];
 
 const nf = v => Math.round(v).toLocaleString('en-US');
@@ -91,7 +104,7 @@ function makeOption(rows, title, yName, compact) {
     data: rows[i]
   }));
 
-  // 透明系列：只在堆叠顶端显示合计
+  // 透明系列：只在堆叠顶端显示价格带合计
   series.push({
     name: '__total',
     type: 'bar',
@@ -99,25 +112,35 @@ function makeOption(rows, title, yName, compact) {
     data: priceBands.map(() => 0),
     itemStyle: { opacity: 0 },
     label: {
-      show: true, position: 'top', distance: 6,
-      color: '#111', fontWeight: 'bold', fontSize: 11,
+      show: true,
+      position: 'top',
+      distance: 6,
+      color: '#111',
+      fontWeight: 'bold',
+      fontSize: 11,
       formatter: p => nf(totals[p.dataIndex])
     },
-    silent: true, legendHoverLink: false,
-    tooltip: { show: false }, emphasis: { disabled: true }
+    silent: true,
+    legendHoverLink: false,
+    tooltip: { show: false },
+    emphasis: { disabled: true }
   });
 
   return {
     color: colors,
     title: {
-      text: title, left: 'center',
+      text: title,
+      left: 'center',
       top: compact ? 2 : 0,
       textStyle: { fontSize: compact ? 13 : 15, fontWeight: 600 }
     },
     legend: {
       top: compact ? 22 : 32,
-      type: 'scroll', data: cats,
-      icon: 'roundRect', itemWidth: 12, itemHeight: 12,
+      type: 'scroll',
+      data: cats,
+      icon: 'roundRect',
+      itemWidth: 12,
+      itemHeight: 12,
       textStyle: { fontSize: 11 }
     },
     tooltip: {
@@ -139,17 +162,20 @@ function makeOption(rows, title, yName, compact) {
       }
     },
     grid: {
-      left: 70, right: 22,
+      left: 70,
+      right: 22,
       top: compact ? 74 : 86,
       bottom: 58
     },
     xAxis: {
-      type: 'category', data: priceBands,
+      type: 'category',
+      data: priceBands,
       axisTick: { alignWithLabel: true },
       axisLabel: { rotate: 30, fontSize: 11, margin: 12 }
     },
     yAxis: {
-      type: 'value', name: yName,
+      type: 'value',
+      name: yName,
       nameTextStyle: { fontSize: 11, padding: [0, 0, 6, 0] },
       axisLabel: { formatter: v => nf(v), fontSize: 11 },
       splitLine: { lineStyle: { type: 'dashed', color: '#e5e7eb' } }
@@ -158,9 +184,9 @@ function makeOption(rows, title, yName, compact) {
   };
 }
 
-/* ================= URL 参数控制 ================= */
+/* ================= URL 参数控制：?id=1 / ?id=2 ================= */
 const params = new URLSearchParams(location.search);
-const id = params.get('id');            // '1' | '2' | null
+const id = params.get('id');
 const wrap = document.getElementById('wrap');
 
 const showOne = id === '1' || id === '2';
