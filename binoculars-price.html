@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P8 / P9｜二级分类 × 价格带</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #f5f7fa; color: #1f2329;
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  }
+  .wrap { padding: 16px; }
+  .wrap.single { padding: 0; height: 100vh; }
+  .card {
+    background: #fff; border-radius: 12px; padding: 12px 14px 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 20px;
+  }
+  .wrap.single .card {
+    height: 100%; margin: 0; border-radius: 0; box-shadow: none;
+    padding: 6px 10px 2px;
+  }
+  .chart { width: 100%; height: 560px; }
+  .wrap.single .chart { height: calc(100vh - 8px); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="wrap" id="wrap">
+  <div class="card" id="card-1"><div id="chart-1" class="chart"></div></div>
+  <div class="card" id="card-2"><div id="chart-2" class="chart"></div></div>
+</div>
+
+<script>
+/* ================= 维度 ================= */
+const priceBands = ['<$10','$10–<25','$25–<50','$50–<100','$100–<200',
+                    '$200–<500','$500–<1,000','$1,000–<2,000','≥$2,000'];
+
+const cats = [
+  '便携双筒望远镜','标准全尺寸双筒望远镜','高倍/大口径双筒望远镜',
+  '便携手持单筒','高倍便携单筒','专业观鸟镜/观测镜',
+  '手持夜视双筒','手持夜视单筒','头戴/头盔夜视仪','摄像双筒望远镜'
+];
+
+const colors = ['#5470c6','#91cc75','#fac858','#ee6666','#73c0de',
+                '#3ba272','#fc8452','#9a60b4','#ea7ccc','#48b3bd'];
+
+/* ================= P8 月销量 ================= */
+const volRows = [
+  [1874, 10809,  2630, 2978,  320,    0,   0,   0, 0],
+  [   0,     0,  1394, 7733, 5565, 5609, 263,  81, 0],
+  [   0,  6414, 21305, 3289, 2026,    0, 452, 432, 0],
+  [ 229,   648,  1657, 1667, 1663,   29,   0,   0, 0],
+  [ 370,  1212,  1795, 1903,    0,    0,  39,   0, 0],
+  [  22,    33,   797,  203,    0,    0,   0,   0, 0],
+  [   0,     0,  3187, 9996, 2662,  455,   0,   0, 0],
+  [   0,     0,     0,  179,    0,    0,   0,   0, 0],
+  [   0,     0,     0,   54, 1132,  607,   0,   0, 0],
+  [   0,     0,     0,  173,  525,    0,   0,   0, 0]
+];
+
+/* ================= P9 月销售额（原币） ================= */
+const amtRows = [
+  [  18721, 228719,  76675, 276494,  55296,       0,      0,      0, 0],
+  [      0,      0,  58006, 722208, 803255, 1492428, 105197, 119946, 0],
+  [      0, 109615, 785924, 240282, 319568,       0, 270148, 674640, 0],
+  [   2062,  11274,  67431, 124864, 218877,   11571,      0,      0, 0],
+  [   2819,  25325,  53189, 112918,      0,       0,  23361,      0, 0],
+  [    219,    428,  28929,  14636,      0,       0,      0,      0, 0],
+  [      0,      0, 142816, 726606, 337270,  115024,      0,      0, 0],
+  [      0,      0,      0,  12178,      0,       0,      0,      0, 0],
+  [      0,      0,      0,   5399, 167245,  145924,      0,      0, 0],
+  [      0,      0,      0,  15686,  70098,       0,      0,      0, 0]
+];
+
+const nf = v => Math.round(v).toLocaleString('en-US');
+
+/* ================= 构造堆叠柱状图 ================= */
+function makeOption(rows, title, yName, compact) {
+  const totals = priceBands.map((_, j) => rows.reduce((s, r) => s + r[j], 0));
+
+  const series = cats.map((name, i) => ({
+    name,
+    type: 'bar',
+    stack: 'total',
+    barMaxWidth: 60,
+    emphasis: { focus: 'series' },
+    data: rows[i]
+  }));
+
+  // 透明系列：只在堆叠顶端显示合计
+  series.push({
+    name: '__total',
+    type: 'bar',
+    stack: 'total',
+    data: priceBands.map(() => 0),
+    itemStyle: { opacity: 0 },
+    label: {
+      show: true, position: 'top', distance: 6,
+      color: '#111', fontWeight: 'bold', fontSize: 11,
+      formatter: p => nf(totals[p.dataIndex])
+    },
+    silent: true, legendHoverLink: false,
+    tooltip: { show: false }, emphasis: { disabled: true }
+  });
+
+  return {
+    color: colors,
+    title: {
+      text: title, left: 'center',
+      top: compact ? 2 : 0,
+      textStyle: { fontSize: compact ? 13 : 15, fontWeight: 600 }
+    },
+    legend: {
+      top: compact ? 22 : 32,
+      type: 'scroll', data: cats,
+      icon: 'roundRect', itemWidth: 12, itemHeight: 12,
+      textStyle: { fontSize: 11 }
+    },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      confine: true,
+      formatter(params) {
+        const idx = params[0].dataIndex;
+        const items = params
+          .filter(p => p.seriesName !== '__total' && p.value)
+          .sort((a, b) => b.value - a.value);
+        let html = '<b>' + priceBands[idx] + '</b><br/>';
+        items.forEach(p => {
+          html += p.marker + p.seriesName + '：' + nf(p.value) + '<br/>';
+        });
+        html += '<hr style="margin:4px 0;border:none;border-top:1px solid #eee"/>';
+        html += '<b>合计：' + nf(totals[idx]) + '</b>';
+        return html;
+      }
+    },
+    grid: {
+      left: 70, right: 22,
+      top: compact ? 74 : 86,
+      bottom: 58
+    },
+    xAxis: {
+      type: 'category', data: priceBands,
+      axisTick: { alignWithLabel: true },
+      axisLabel: { rotate: 30, fontSize: 11, margin: 12 }
+    },
+    yAxis: {
+      type: 'value', name: yName,
+      nameTextStyle: { fontSize: 11, padding: [0, 0, 6, 0] },
+      axisLabel: { formatter: v => nf(v), fontSize: 11 },
+      splitLine: { lineStyle: { type: 'dashed', color: '#e5e7eb' } }
+    },
+    series
+  };
+}
+
+/* ================= URL 参数控制 ================= */
+const params = new URLSearchParams(location.search);
+const id = params.get('id');            // '1' | '2' | null
+const wrap = document.getElementById('wrap');
+
+const showOne = id === '1' || id === '2';
+if (showOne) wrap.classList.add('single');
+
+if (id === '1') document.getElementById('card-2').classList.add('hidden');
+if (id === '2') document.getElementById('card-1').classList.add('hidden');
+
+/* ================= 渲染 ================= */
+const charts = {};
+
+function render(domId, option) {
+  const el = document.getElementById(domId);
+  const c = echarts.init(el);
+  c.setOption(option);
+  charts[domId] = c;
+  return c;
+}
+
+if (id !== '2') {
+  render('chart-1', makeOption(
+    volRows,
+    'P8｜二级分类 × 价格带：月销量估算合计（堆叠累计）',
+    '月销量估算',
+    showOne
+  ));
+}
+
+if (id !== '1') {
+  render('chart-2', makeOption(
+    amtRows,
+    'P9｜二级分类 × 价格带：月销售额估算合计（原币，未汇率换算）',
+    '月销售额（原币）',
+    showOne
+  ));
+}
+
+/* ================= 自适应 ================= */
+function resizeAll() {
+  Object.values(charts).forEach(c => c.resize());
+}
+window.addEventListener('resize', resizeAll);
+
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(resizeAll);
+  Object.keys(charts).forEach(k => ro.observe(document.getElementById(k)));
+}
+</script>
+</body>
+</html>
