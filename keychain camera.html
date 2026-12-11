@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>钥匙链迷你相机市场调研图表</title>
+<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; margin:0; background:transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+  .wrapper { display:flex; flex-direction:column; height:100vh; width:100%; }
+  .chart-title { flex-shrink:0; text-align:center; font-size:18px; font-weight:600; color:#1a1a2e; margin:16px 0 12px; }
+  .chart-container { flex:1; width:100%; min-height:300px; }
+  @media (max-width:768px) { .chart-title { font-size:16px; } .chart-container { min-height:250px; } }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="chart-title" id="chartTitle"></div>
+  <div class="chart-container" id="singleChart"></div>
+</div>
+<script>
+const COLORS = ['#FF9D19','#4682EB','#52C41A','#F5222D','#FAAD14','#0FC6C2','#722ED1','#EB2F96',
+  '#13C2C2','#7CB305','#B37FEB','#FF6B35','#4080FF','#FFBBA8','#95DE64','#FF7875'];
+
+const tooltipAxis = {
+  trigger: 'axis',
+  backgroundColor: 'rgba(0,0,0,0.7)',
+  textStyle: { color: '#fff' },
+  axisPointer: { type: 'shadow' }
+};
+const tooltipItem = {
+  trigger: 'item',
+  backgroundColor: 'rgba(0,0,0,0.7)',
+  textStyle: { color: '#fff' }
+};
+const splitLineY = { lineStyle: { color: '#E9ECEF', type: 'dashed' } };
+const legendBase = {
+  type: 'scroll', orient: 'vertical', right: 10, top: 'middle',
+  itemWidth: 12, itemHeight: 12,
+  textStyle: { fontSize: 12, color: '#333' }
+};
+const legendTop = {
+  type: 'scroll', orient: 'horizontal', top: 10, left: 'center',
+  itemWidth: 12, itemHeight: 12,
+  textStyle: { fontSize: 12, color: '#333' }
+};
+
+function fmtNum(s) {
+  if (s === null || s === undefined || s === '') return null;
+  if (typeof s === 'number') return s;
+  return Number(String(s).replace(/[,$\s+]/g, '').replace(/[−–]/g, '-'));
+}
+function fmtWan(v) {
+  if (v === null || v === undefined) return '';
+  if (Math.abs(v) >= 100000000) return (v/100000000).toFixed(1) + '亿';
+  if (Math.abs(v) >= 10000) return (v/10000).toFixed(v >= 100000 ? 0 : 1) + '万';
+  return v;
+}
+function fmtDollar(v) {
+  if (v === null || v === undefined) return '';
+  if (v >= 1000000) return '$' + (v/1000000).toFixed(1) + 'M';
+  if (v >= 1000) return '$' + (v/1000).toFixed(0) + 'K';
+  return '$' + v;
+}
+
+/* ============ 图1 分款销量占比-饼图 ============ */
+const opt1 = {
+  tooltip: tooltipItem,
+  legend: legendBase,
+  color: COLORS,
+  series: [{
+    type: 'pie',
+    radius: ['35%', '65%'],
+    center: ['42%', '50%'],
+    data: [
+      { value: 41382, name: '基础便携/钥匙扣相机' },
+      { value: 67688, name: '潮玩盲盒/IP收藏相机' },
+      { value: 7205, name: '翻屏自拍/Vlog相机' }
+    ],
+    label: { formatter: '{b}\n{d}%', fontSize: 12, lineHeight: 18 },
+    labelLine: { length: 12, length2: 10 },
+    itemStyle: { borderColor: '#fff', borderWidth: 2 }
+  }]
+};
+
+/* ============ 图2 不同销量层级贡献-并列柱状 ============ */
+const opt2 = {
+  tooltip: tooltipAxis,
+  legend: legendTop,
+  grid: { left: 60, right: 40, top: 60, bottom: 60 },
+  xAxis: {
+    type: 'category',
+    data: ['TOP1', 'TOP2–5', 'TOP6–20', 'TOP21–86'],
+    axisTick: { show: false },
+    axisLine: { lineStyle: { color: '#ccc' } }
+  },
+  yAxis: {
+    type: 'value', name: '占比(%)',
+    axisLabel: { formatter: '{value}%' },
+    splitLine: splitLineY
+  },
+  color: [COLORS[0], COLORS[1]],
+  series: [
+    { name: '销量占比', type: 'bar', data: [40.6, 28.6, 17.8, 12.9], barGap: '10%', barWidth: '30%' },
+    { name: '销售额占比', type: 'bar', data: [42.8, 24.2, 19.1, 13.9], barWidth: '30%' }
+  ]
+};
+
+/* ============ 图3 产品类型销量和销售额对比-背靠背 ============ */
+const opt3 = {
+  tooltip: {
+    trigger: 'axis',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    textStyle: { color: '#fff' },
+    axisPointer: { type: 'shadow' }
+  },
+  legend: legendTop,
+  grid: [
+    { left: '6%', right: '53%', top: 60, bottom: 40 },
+    { left: '53%', right: '6%', top: 60, bottom: 40 }
+  ],
+  xAxis: [
+    {
+      gridIndex: 0, type: 'value', name: '销量', inverse: true,
+      axisLabel: { formatter: v => fmtWan(v) },
+      splitLine: splitLineY
+    },
+    {
+      gridIndex: 1, type: 'value', name: '销售额',
+      axisLabel: { formatter: v => fmtDollar(v) },
+      splitLine: splitLineY
+    }
+  ],
+  yAxis: [
+    {
+      gridIndex: 0, type: 'category',
+      data: ['基础便携/钥匙扣相机', '潮玩盲盒/IP收藏相机', '翻屏自拍/Vlog相机'],
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: '#ccc' } }
+    },
+    {
+      gridIndex: 1, type: 'category',
+      data: ['基础便携/钥匙扣相机', '潮玩盲盒/IP收藏相机', '翻屏自拍/Vlog相机'],
+      axisTick: { show: false },
+      axisLine: { show: false },
+      axisLabel: { show: false }
+    }
+  ],
+  color: [COLORS[0], COLORS[1]],
+  series: [
+    {
+      name: '销量', type: 'bar', xAxisIndex: 0, yAxisIndex: 0,
+      data: [41382, 67688, 7205], barWidth: 22,
+      itemStyle: { borderRadius: [4, 0, 0, 4] }
+    },
+    {
+      name: '销售额', type: 'bar', xAxisIndex: 1, yAxisIndex: 1,
+      data: [1129295, 2493458, 234835], barWidth: 22,
+      itemStyle: { borderRadius: [0, 4, 4, 0] }
+    }
+  ]
+};
+
+/* ============ 图4 历史销售趋势 ============ */
+const months4 = [
+  '2024-12','2025-01','2025-02','2025-03','2025-04','2025-05','2025-06','2025-07','2025-08','2025-09',
+  '2025-10','2025-11','2025-12','2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07',
+  '2026-08','2026-09','2026-10','2026-11','2026-12'
+];
+const sales4 = [627,366,663,689,732,1016,1069,1144,994,990,1938,7021,27433,33061,26862,23801,23665,30159,28197,25601,26290,24133,30002,88645,180861];
+const kodakSales4 = [0,0,0,0,0,0,0,0,0,208,61,1707,14372,29411,24024,19707,18628,24926,22100,20481,20054,17366,20043,51828,103168];
+const otherSales4 = sales4.map((v, i) => v - kodakSales4[i]);
+const rev4 = [23926.08,12966.54,23341.89,24529.13,26169.52,34354.23,34419.84,37523.92,32385.08,30915.22,71773.43,226673.47,911505.97,1102033.04,934744.34,825124.52,845510.84,1104098.88,1027461.56,888300.66,942604.83,873022.93,1065119.51,2959121.14,5989046.87];
+const kodakRev4 = [0,0,0,0,0,0,0,0,0,6237.92,10976.34,51192.93,431016.28,983503.80,841154.83,692191.16,665285.34,902590.80,824789.11,734546.87,743157.08,668245.92,761847.69,1810998.78,3783917.68];
+
+const opt4 = {
+  tooltip: {
+    trigger: 'axis',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    textStyle: { color: '#fff' },
+    formatter: function(params) {
+      let s = params[0].axisValue + '<br/>';
+      params.forEach(p => {
+        let v = p.value;
+        if (p.seriesName.includes('销售额')) v = '$' + Number(v).toLocaleString();
+        else v = Number(v).toLocaleString();
+        s += p.marker + p.seriesName + ': ' + v + '<br/>';
+      });
+      return s;
+    }
+  },
+  legend: legendTop,
+  grid: { left: 70, right: 70, top: 60, bottom: 80 },
+  dataZoom: [
+    { type: 'inside' },
+    { type: 'slider', height: 18, bottom: 12 }
+  ],
+  xAxis: {
+    type: 'category', data: months4,
+    axisLabel: { rotate: 45, fontSize: 10 }
+  },
+  yAxis: [
+    {
+      type: 'value', name: '月销量',
+      axisLabel: { formatter: v => fmtWan(v) },
+      splitLine: splitLineY
+    },
+    {
+      type: 'value', name: '月销售额',
+      axisLabel: { formatter: v => fmtDollar(v) },
+      splitLine: { show: false }
+    }
+  ],
+  color: [COLORS[0], COLORS[1], COLORS[2], COLORS[3]],
+  series: [
+    { name: 'KODAK销量', type: 'bar', stack: 'sales', data: kodakSales4, barWidth: '50%' },
+    { name: '其他销量', type: 'bar', stack: 'sales', data: otherSales4 },
+    { name: '总销售额', type: 'line', yAxisIndex: 1, data: rev4, smooth: true, symbolSize: 4 },
+    { name: 'KODAK销售额', type: 'line', yAxisIndex: 1, data: kodakRev4, smooth: true, symbolSize: 4, lineStyle: { type: 'dashed' } }
+  ]
+};
+
+/* ============ 图5 关键词搜索量趋势 ============ */
+function buildTimeAxis(startY, startM, endY, endM) {
+  const arr = [];
+  let y = startY, m = startM;
+  while (y < endY || (y === endY && m <= endM)) {
+    arr.push(y + '-' + String(m).padStart(2, '0'));
+    m++;
+    if (m > 12) { m = 1; y++; }
+  }
+  return arr;
+}
+const timeAxis5 = buildTimeAxis(2022, 1, 2026, 10);
+
+function mapSeries(timeAxis, rawData) {
+  const map = {};
+  rawData.forEach(d => { if (d[1] !== undefined && d[1] !== null) map[d[0]] = d[1]; });
+  return timeAxis.map(t => map[t] !== undefined ? map[t] : null);
+}
+
+const kwSearchRaw = {
+  'KODAK Charmera': [
+    ['2025-09',64243],['2025-10',81613],['2025-11',47955],['2025-12',17809],
+    ['2026-01',9876],['2026-02',9167],['2026-03',15872],['2026-04',13983],
+    ['2026-05',13293],['2026-06',16511],['2026-07',21834],['2026-08',22733],
+    ['2026-09',27060],['2026-10',28361]
+  ],
+  'keychain camera': [
+    ['2022-01',655498],['2022-02',507096],['2022-03',609627],['2022-04',649021],
+    ['2022-05',580616],['2022-06',591643],['2022-07',796447],['2022-08',531829],
+    ['2022-09',540093],['2022-10',633487],['2022-11',730535],['2022-12',679364],
+    ['2023-01',553926],['2023-02',726063],['2023-03',752831],['2023-04',741225],
+    ['2023-05',776457],['2023-06',269461],['2023-07',761656],['2023-08',736800],
+    ['2023-09',844417],['2023-10',1045926],['2023-11',1100898],['2023-12',233791],
+    ['2024-01',708913],['2024-02',895972],['2024-03',854985],['2024-04',877419],
+    ['2024-05',947471],['2024-06',166234],['2024-07',90864],['2024-08',91221],
+    ['2024-09',115998],['2024-10',130773],['2024-11',63693],['2024-12',69775],
+    ['2025-01',47704],['2025-02',88984],['2025-03',103418],['2025-04',142293],
+    ['2025-05',170846],['2025-06',178978],['2025-07',150633],['2025-08',160785],
+    ['2025-09',100708],['2025-10',113885],['2025-11',79215],['2025-12',57578],
+    ['2026-01',84197],['2026-02',80448],['2026-03',91671],['2026-04',77786],
+    ['2026-05',48521],['2026-06',57132],['2026-07',49162],['2026-08',48314],
+    ['2026-09',54531],['2026-10',65019]
+  ],
+  'mini digital camera': [
+    ['2022-01',561516],['2022-02',499843],['2022-03',353480],['2022-04',210094],
+    ['2022-05',108195],['2022-06',125413],['2022-07',235178],['2022-08',212761],
+    ['2022-09',299190],['2022-10',322405],['2022-11',217258],['2022-12',155008],
+    ['2023-01',217273],['2023-02',200660],['2023-03',149395],['2023-04',152460],
+    ['2023-05',130046],['2023-06',140224],['2023-07',216376],['2023-08',309540],
+    ['2023-09',312333],['2023-10',321403],['2023-11',235041],['2023-12',219602],
+    ['2024-01',231021],['2024-02',209939],['2024-03',156472],['2024-04',161272],
+    ['2024-05',149622],['2024-06',135539],['2024-07',141298],['2024-08',188218],
+    ['2024-09',175471],['2024-10',169039],['2024-11',104123],['2024-12',86914],
+    ['2025-01',99623],['2025-02',122269],['2025-03',98026],['2025-04',114408],
+    ['2025-05',114373],['2025-06',106840],['2025-07',113470],['2025-08',122083],
+    ['2025-09',108679],['2025-10',125663],['2025-11',57626],['2025-12',45550],
+    ['2026-01',118878],['2026-02',127907],['2026-03',121848],['2026-04',107631],
+    ['2026-05',76072],['2026-06',83572],['2026-07',80657],['2026-08',84011],
+    ['2026-09',79007],['2026-10',57711]
+  ]
+};
+
+const opt5 = {
+  tooltip: {
+    trigger: 'axis',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    textStyle: { color: '#fff' }
+  },
+  legend: legendTop,
+  grid: { left: 70, right: 40, top: 60, bottom: 80 },
+  dataZoom: [
+    { type: 'inside' },
+    { type: 'slider', height: 18, bottom: 12 }
+  ],
+  xAxis: {
+    type: 'category', data: timeAxis5,
+    axisLabel: { rotate: 45, fontSize: 10 }
+  },
+  yAxis: {
+    type: 'value', name: '月搜索量',
+    axisLabel: { formatter: v => fmtWan(v) },
+    splitLine: splitLineY
+  },
+  color: COLORS,
+  series: Object.keys(kwSearchRaw).map(name => ({
+    name, type: 'line', data: mapSeries(timeAxis5, kwSearchRaw[name]),
+    smooth: true, connectNulls: false, symbolSize: 3
+  }))
+};
+
+/* ============ 图6 关键词ABA排名趋势 ============ */
+const kwAbaRaw = {
+  'KODAK Charmera': [
+    ['2025-09',25065],['2025-10',20400],['2025-11',32285],['2025-12',68260],
+    ['2026-01',95680],['2026-02',99891],['2026-03',72523],['2026-04',78689],
+    ['2026-05',81567],['2026-06',70341],['2026-07',58650],['2026-08',57023],
+    ['2026-09',51077],['2026-10',48596]
+  ],
+  'keychain camera': [
+    ['2022-01',2178],['2022-02',2869],['2022-03',2270],['2022-04',2202],
+    ['2022-05',2513],['2022-06',2408],['2022-07',1800],['2022-08',2659],
+    ['2022-09',2699],['2022-10',2294],['2022-11',1876],['2022-12',2049],
+    ['2023-01',2622],['2023-02',1980],['2023-03',1869],['2023-04',1881],
+    ['2023-05',1780],['2023-06',4757],['2023-07',1844],['2023-08',2379],
+    ['2023-09',2130],['2023-10',1731],['2023-11',1701],['2023-12',6272],
+    ['2024-01',2490],['2024-02',2038],['2024-03',1750],['2024-04',1585],
+    ['2024-05',1542],['2024-06',11649],['2024-07',20344],['2024-08',19678],
+    ['2024-09',15823],['2024-10',13266],['2024-11',25744],['2024-12',23079],
+    ['2025-01',32288],['2025-02',19125],['2025-03',16682],['2025-04',12573],
+    ['2025-05',9387],['2025-06',8940],['2025-07',10851],['2025-08',10070],
+    ['2025-09',17651],['2025-10',14670],['2025-11',20940],['2025-12',28100],
+    ['2026-01',19587],['2026-02',19854],['2026-03',18270],['2026-04',21310],
+    ['2026-05',31988],['2026-06',27597],['2026-07',32213],['2026-08',31731],
+    ['2026-09',28113],['2026-10',25249]
+  ],
+  'mini digital camera': [
+    ['2022-01',2603],['2022-02',2873],['2022-03',3810],['2022-04',5556],
+    ['2022-05',9567],['2022-06',8631],['2022-07',5302],['2022-08',5616],
+    ['2022-09',4470],['2022-10',4081],['2022-11',5539],['2022-12',7304],
+    ['2023-01',5479],['2023-02',5821],['2023-03',7507],['2023-04',7369],
+    ['2023-05',8315],['2023-06',7918],['2023-07',5498],['2023-08',4653],
+    ['2023-09',4693],['2023-10',4501],['2023-11',6241],['2023-12',6810],
+    ['2024-01',6382],['2024-02',7163],['2024-03',11839],['2024-04',12132],
+    ['2024-05',11614],['2024-06',12989],['2024-07',12404],['2024-08',8977],
+    ['2024-09',9604],['2024-10',10049],['2024-11',15815],['2024-12',19508],
+    ['2025-01',16503],['2025-02',14249],['2025-03',16867],['2025-04',15065],
+    ['2025-05',14652],['2025-06',15294],['2025-07',15701],['2025-08',14412],
+    ['2025-09',15796],['2025-10',13385],['2025-11',28347],['2025-12',34103],
+    ['2026-01',14762],['2026-02',13001],['2026-03',13512],['2026-04',15361],
+    ['2026-05',21522],['2026-06',19816],['2026-07',21054],['2026-08',19403],
+    ['2026-09',20425],['2026-10',27978]
+  ]
+};
+
+const opt6 = {
+  tooltip: {
+    trigger: 'axis',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    textStyle: { color: '#fff' }
+  },
+  legend: legendTop,
+  grid: { left: 70, right: 40, top: 60, bottom: 80 },
+  dataZoom: [
+    { type: 'inside' },
+    { type: 'slider', height: 18, bottom: 12 }
+  ],
+  xAxis: {
+    type: 'category', data: timeAxis5,
+    axisLabel: { rotate: 45, fontSize: 10 }
+  },
+  yAxis: {
+    type: 'log', name: 'ABA排名', inverse: true,
+    min: 1000,
+    axisLabel: { formatter: v => fmtWan(v) },
+    splitLine: splitLineY
+  },
+  color: COLORS,
+  series: Object.keys(kwAbaRaw).map(name => ({
+    name, type: 'line', data: mapSeries(timeAxis5, kwAbaRaw[name]),
+    smooth: true, connectNulls: false, symbolSize: 3
+  }))
+};
+
+/* ============ 图7 空 ============ */
+const opt7 = { graphic: { type: 'text', left: 'center', top: 'middle', style: { text: '暂无数据', fontSize: 18, fill: '#999' } } };
+
+/* ============ 图8 品牌垄断-饼图 ============ */
+const brand8 = [
+  ['KODAK', 63479], ['KOKODI', 12645], ['Dienspeak', 5677], ['Camtryzine', 3688],
+  ['UCIDCI', 3126], ['YONTYEQ', 2849], ['HOTU', 2548], ['Eastman Kodak Company', 2175],
+  ['VETEK', 1935], ['Fulzom', 1741], ['其他', 16412]
+];
+const opt8 = {
+  tooltip: tooltipItem,
+  color: COLORS,
+  series: [{
+    type: 'pie',
+    radius: ['30%', '60%'],
+    center: ['50%', '50%'],
+    data: brand8.map((item, i) => {
+      const color = COLORS[i % COLORS.length];
+      return {
+        name: item[0],
+        value: item[1],
+        itemStyle: { color },
+        label: {
+          formatter: '{dot|●} {b}\n{d}%',
+          rich: { dot: { color, fontSize: 10 } },
+          fontSize: 11,
+          lineHeight: 16
+        }
+      };
+    }),
+    labelLine: { length: 10, length2: 8 },
+    itemStyle: { borderColor: '#fff', borderWidth: 1.5 }
+  }]
+};
+
+/* ============ 图9 空 ============ */
+const opt9 = opt7;
+
+/* ============ 图10 空 ============ */
+const opt10 = opt7;
+
+/* ============ 图11 卖家类型-饼图 ============ */
+const opt11 = {
+  tooltip: tooltipItem,
+  legend: legendBase,
+  color: COLORS,
+  series: [{
+    type: 'pie',
+    radius: ['35%', '65%'],
+    center: ['42%', '50%'],
+    data: [
+      { value: 67092, name: 'CN(HK)' },
+      { value: 41554, name: 'CN' },
+      { value: 4988, name: 'US' },
+      { value: 1652, name: 'CA' },
+      { value: 708, name: 'AMZ' },
+      { value: 263, name: 'CN(TW)' },
+      { value: 18, name: 'GB' }
+    ],
+    label: { formatter: '{b}\n{d}%', fontSize: 11, lineHeight: 17 },
+    labelLine: { length: 10, length2: 8 },
+    itemStyle: { borderColor: '#fff', borderWidth: 2 }
+  }]
+};
+
+/* ============ 图12 配送方式-饼图 ============ */
+const opt12 = {
+  tooltip: tooltipItem,
+  legend: legendBase,
+  color: COLORS,
+  series: [{
+    type: 'pie',
+    radius: ['35%', '65%'],
+    center: ['42%', '50%'],
+    data: [
+      { value: 2392, name: 'FBM' },
+      { value: 105339, name: 'FBA' },
+      { value: 708, name: 'AMZ' },
+      { value: 7836, name: 'NA' }
+    ],
+    label: { formatter: '{b}\n{d}%', fontSize: 12, lineHeight: 18 },
+    labelLine: { length: 12, length2: 10 },
+    itemStyle: { borderColor: '#fff', borderWidth: 2 }
+  }]
+};
+
+/* ============ 图13 新品销量占比-饼图 ============ */
+const opt13 = {
+  tooltip: tooltipItem,
+  legend: legendBase,
+  color: COLORS,
+  series: [{
+    type: 'pie',
+    radius: ['35%', '65%'],
+    center: ['42%', '50%'],
+    data: [
+      { value: 63447, name: '老品' },
+      { value: 40955, name: '近半年新品' },
+      { value: 11873, name: '近3个月新品' }
+    ],
+    label: { formatter: '{b}\n{d}%', fontSize: 12, lineHeight: 18 },
+    labelLine: { length: 12, length2: 10 },
+    itemStyle: { borderColor: '#fff', borderWidth: 2 }
+  }]
+};
+
+/* ============ 图14 空 ============ */
+const opt14 = opt7;
+
+/* ============ 图15 各价格带销售贡献-组合图 ============ */
+const bands15 = ['低于$20', '$20–29.99', '$30–39.99', '$40–49.99', '$50–59.99', '$60+'];
+const sales15 = [1948, 35617, 71205, 2655, 4713, 137];
+const rev15 = [36165, 900086, 2499541, 118170, 276387, null];
+const asin15 = [15, 35, 18, 4, 12, 2];
+const avgSales15 = [129.9, 1017.6, 3955.8, 663.8, 392.8, 68.5];
+const avgRev15 = [2411, 25717, 138863, 29542, 23032, null];
+
+const opt15 = {
+  tooltip: {
+    trigger: 'axis',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    textStyle: { color: '#fff' },
+    formatter: function(params) {
+      const i = params[0].dataIndex;
+      let s = bands15[i] + '<br/>';
+      s += 'ASIN数: ' + asin15[i] + '<br/>';
+      s += '月销量: ' + sales15[i].toLocaleString() + '<br/>';
+      s += '月销售额: ' + (rev15[i] !== null ? '$' + rev15[i].toLocaleString() : '—') + '<br/>';
+      s += '均销/ASIN: ' + avgSales15[i] + '<br/>';
+      s += '均销售额/ASIN: ' + (avgRev15[i] !== null ? '$' + avgRev15[i].toLocaleString() : '—');
+      return s;
+    }
+  },
+  legend: legendTop,
+  grid: { left: 70, right: 70, top: 70, bottom: 50 },
+  xAxis: {
+    type: 'category', data: bands15,
+    axisLabel: { fontSize: 11 }
+  },
+  yAxis: [
+    {
+      type: 'value', name: '月销量',
+      axisLabel: { formatter: v => fmtWan(v) },
+      splitLine: splitLineY
+    },
+    {
+      type: 'value', name: '月销售额',
+      axisLabel: { formatter: v => fmtDollar(v) },
+      splitLine: { show: false }
+    }
+  ],
+  color: [COLORS[0], COLORS[1]],
+  series: [
+    {
+      name: '月销量', type: 'bar', data: sales15, barWidth: '40%',
+      label: {
+        show: true, position: 'top', fontSize: 10,
+        formatter: function(params) {
+          return '均销 ' + avgSales15[params.dataIndex];
+        }
+      }
+    },
+    {
+      name: '月销售额', type: 'line', yAxisIndex: 1, data: rev15,
+      smooth: true, symbolSize: 8, connectNulls: false
+    }
+  ]
+};
+
+/* ============ 图16 细分品类×价格带气泡图 ============ */
+const cat16 = ['基础便携/钥匙扣相机', '潮玩盲盒/IP收藏相机', '翻屏自拍/Vlog相机'];
+const bands16 = ['低于$20', '$20–29.99', '$30–39.99', '$40–49.99', '$50–59.99', '$60及以上'];
+const color16 = { '基础便携/钥匙扣相机': '#5B8FF9', '潮玩盲盒/IP收藏相机': '#E8684A', '翻屏自拍/Vlog相机': '#5AD8A6' };
+
+const data16Base = [
+  [1, 0, 15, 1948], [2, 0, 24, 31894], [3, 0, 11, 4885], [4, 0, 4, 2655]
+];
+const data16Toy = [
+  [2, 1, 5, 1773], [3, 1, 2, 61065], [5, 1, 12, 4713], [6, 1, 2, 137]
+];
+const data16Flip = [
+  [2, 2, 6, 1950], [3, 2, 5, 5255]
+];
+
+const opt16 = {
+  tooltip: {
+    trigger: 'item',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    textStyle: { color: '#fff' },
+    formatter: function(p) {
+      return p.seriesName + '<br/>' + bands16[p.data[0] - 1] + '<br/>ASIN数: ' + p.data[2] + '<br/>月销量: ' + p.data[3].toLocaleString();
+    }
+  },
+  legend: legendTop,
+  grid: { left: 130, right: 40, top: 60, bottom: 50 },
+  xAxis: {
+    type: 'category',
+    data: ['', ...bands16],
+    axisTick: { show: false },
+    axisLine: { lineStyle: { color: '#ccc' } },
+    axisLabel: { fontSize: 11 }
+  },
+  yAxis: {
+    type: 'category',
+    data: cat16,
+    axisTick: { show: false },
+    axisLine: { lineStyle: { color: '#ccc' } }
+  },
+  series: [
+    {
+      name: '基础便携/钥匙扣相机', type: 'scatter', data: data16Base,
+      symbolSize: function(d) { return 8 + 72 * Math.sqrt(d[3] / 61065); },
+      itemStyle: { color: color16['基础便携/钥匙扣相机'], opacity: 0.75 },
+      label: {
+        show: true, position: 'inside', color: '#fff', fontSize: 11, fontWeight: 'bold',
+        textBorderColor: 'rgba(0,0,0,0.3)', textBorderWidth: 2,
+        formatter: function(p) { return p.data[2]; }
+      }
+    },
+    {
+      name: '潮玩盲盒/IP收藏相机', type: 'scatter', data: data16Toy,
+      symbolSize: function(d) { return 8 + 72 * Math.sqrt(d[3] / 61065); },
+      itemStyle: { color: color16['潮玩盲盒/IP收藏相机'], opacity: 0.75 },
+      label: {
+        show: true, position: 'inside', color: '#fff', fontSize: 11, fontWeight: 'bold',
+        textBorderColor: 'rgba(0,0,0,0.3)', textBorderWidth: 2,
+        formatter: function(p) { return p.data[2]; }
+      }
+    },
+    {
+      name: '翻屏自拍/Vlog相机', type: 'scatter', data: data16Flip,
+      symbolSize: function(d) { return 8 + 72 * Math.sqrt(d[3] / 61065); },
+      itemStyle: { color: color16['翻屏自拍/Vlog相机'], opacity: 0.75 },
+      label: {
+        show: true, position: 'inside', color: '#fff', fontSize: 11, fontWeight: 'bold',
+        textBorderColor: 'rgba(0,0,0,0.3)', textBorderWidth: 2,
+        formatter: function(p) { return p.data[2]; }
+      }
+    }
+  ]
+};
+
+/* ============ 图17 溢价元素×价格带气泡矩阵 ============ */
+const element17 = ['有IP/原创/授权', '盲盒或套装', '翻屏自拍', '2K/4K表达', '滤镜', '礼盒表达', '存储卡/容量', '金属机身', '多机套装'];
+const band17 = ['低于$20', '$20–29.99', '$30–39.99', '$40–49.99', '$50–59.99', '$60+'];
+const data17 = [
+  [0, 1, 4, 35, 4.6], [0, 2, 2, 18, 85.8], [0, 4, 12, 12, 100.0], [0, 5, 2, 2, 100.0],
+  [1, 1, 7, 35, 7.7], [1, 2, 5, 18, 87.1], [1, 4, 12, 12, 100.0], [1, 5, 2, 2, 100.0],
+  [2, 1, 8, 35, 8.3], [2, 2, 6, 18, 7.5], [2, 4, 2, 12, 16.1],
+  [3, 0, 6, 15, 60.0], [3, 1, 15, 35, 44.0], [3, 2, 9, 18, 6.9], [3, 3, 4, 4, 100.0], [3, 4, 2, 12, 6.6],
+  [4, 0, 10, 15, 89.5], [4, 1, 30, 35, 95.2], [4, 2, 14, 18, 95.6], [4, 3, 3, 4, 80.2], [4, 4, 8, 12, 42.1], [4, 5, 2, 2, 100.0],
+  [5, 0, 13, 15, 92.1], [5, 1, 22, 35, 88.8], [5, 2, 14, 18, 14.1], [5, 3, 3, 4, 94.9], [5, 4, 8, 12, 93.0], [5, 5, 1, 2, 51.1],
+  [6, 0, 14, 15, 83.0], [6, 1, 33, 35, 64.4], [6, 2, 16, 18, 98.8], [6, 3, 4, 4, 100.0], [6, 4, 12, 12, 100.0], [6, 5, 2, 2, 100.0],
+  [7, 0, 3, 15, 8.3], [7, 1, 6, 35, 11.4], [7, 2, 5, 18, 1.4], [7, 3, 3, 4, 34.8], [7, 4, 1, 12, 1.2],
+  [8, 5, 2, 2, 100.0]
+];
+
+const opt17 = {
+  tooltip: {
+    trigger: 'item',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    textStyle: { color: '#fff' },
+    formatter: function(p) {
+      return element17[p.data[0]] + '<br/>' + band17[p.data[1]] + '<br/>该元素ASIN数: ' + p.data[2] + '/' + p.data[3] + '<br/>销量占比: ' + p.data[4] + '%';
+    }
+  },
+  visualMap: {
+    min: 0, max: 100, dimension: 4,
+    inRange: { color: ['#FFE7BA', '#FF9D19', '#D46B08'] },
+    right: 10, top: 'middle',
+    text: ['高', '低'], calculable: true,
+    textStyle: { color: '#333', fontSize: 11 }
+  },
+  grid: { left: 110, right: 80, top: 40, bottom: 40 },
+  xAxis: {
+    type: 'category', data: band17,
+    axisTick: { show: false },
+    axisLine: { lineStyle: { color: '#ccc' } },
+    axisLabel: { fontSize: 10 }
+  },
+  yAxis: {
+    type: 'category', data: element17,
+    axisTick: { show: false },
+    axisLine: { lineStyle: { color: '#ccc' } },
+    axisLabel: { fontSize: 10 }
+  },
+  series: [{
+    type: 'scatter',
+    data: data17,
+    symbolSize: function(d) { return 6 + 18 * Math.sqrt(d[2] / 33); },
+    label: {
+      show: true, position: 'inside', color: '#fff', fontSize: 9, fontWeight: 'bold',
+      textBorderColor: 'rgba(0,0,0,0.4)', textBorderWidth: 1.5,
+      formatter: function(p) { return p.data[2] + '/' + p.data[4] + '%'; }
+    }
+  }]
+};
+
+/* ============ 图18 品牌/白牌×价格带堆积柱+线 ============ */
+const bands18 = ['低于$20', '$20–29.99', '$30–39.99', '$40–49.99', '$50–59.99', '$60+'];
+const kodak18 = [0, 0, 61065, 0, 4452, 137];
+const other18 = [331, 8551, 3124, 2257, 261, 0];
+const white18 = [1617, 27066, 7016, 398, 0, 0];
+const whitePct18 = [83.0, 76.0, 9.9, 15.0, 0.0, 0.0];
+
+const opt18 = {
+  tooltip: {
+    trigger: 'axis',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    textStyle: { color: '#fff' },
+    axisPointer: { type: 'shadow' }
+  },
+  legend: legendTop,
+  grid: { left: 70, right: 70, top: 60, bottom: 50 },
+  xAxis: {
+    type: 'category', data: bands18,
+    axisLabel: { fontSize: 11 }
+  },
+  yAxis: [
+    {
+      type: 'value', name: '月销量',
+      axisLabel: { formatter: v => fmtWan(v) },
+      splitLine: splitLineY
+    },
+    {
+      type: 'value', name: '白牌占比', min: 0, max: 100,
+      axisLabel: { formatter: '{value}%' },
+      splitLine: { show: false }
+    }
+  ],
+  color: [COLORS[0], COLORS[1], COLORS[2], COLORS[3]],
+  series: [
+    { name: 'KODAK销量', type: 'bar', stack: 'brand', data: kodak18, barWidth: '45%' },
+    { name: '非KODAK多SKU品牌销量', type: 'bar', stack: 'brand', data: other18 },
+    { name: '单SKU白牌/长尾销量', type: 'bar', stack: 'brand', data: white18 },
+    {
+      name: '白牌/长尾占比', type: 'line', yAxisIndex: 1, data: whitePct18,
+      smooth: true, symbolSize: 8, lineStyle: { width: 3 }
+    }
+  ]
+};
+
+/* ============ 图19 溢价元素四象限 ============ */
+const data19 = [
+  { name: 'IP/原创/授权', x: 8.74, y: 18859, size: 20, pw: 36.85, pwo: 28.11, sw: 67567, swo: 48708 },
+  { name: '盲盒或套装', x: 8.69, y: 22975, size: 26, pw: 36.67, pwo: 27.98, sw: 69625, swo: 46650 },
+  { name: '翻屏自拍', x: 1.25, y: -98143, size: 16, pw: 34.34, pwo: 33.09, sw: 9066, swo: 107209 },
+  { name: '2K/4K表达', x: -2.45, y: -66867, size: 36, pw: 31.26, pwo: 33.71, sw: 24704, swo: 91571 },
+  { name: '滤镜', x: -9.76, y: 99725, size: 67, pw: 32.49, pwo: 42.25, sw: 108000, swo: 8275 },
+  { name: '礼盒表达', x: -3.63, y: -15387, size: 61, pw: 31.13, pwo: 34.76, sw: 50444, swo: 65831 },
+  { name: '存储卡/容量', x: 13.05, y: 88511, size: 81, pw: 34.75, pwo: 21.70, sw: 102393, swo: 13882 },
+  { name: '金属机身', x: -2.12, y: -103957, size: 18, pw: 31.18, pwo: 33.30, sw: 6159, swo: 110116 }
+];
+
+const opt19 = {
+  tooltip: {
+    trigger: 'item',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    textStyle: { color: '#fff' },
+    formatter: function(p) {
+      const d = p.data;
+      return d.name + '<br/>价格差: ' + (d.x > 0 ? '+' : '') + '$' + d.x.toFixed(2) +
+        '<br/>销量差: ' + (d.y > 0 ? '+' : '') + d.y.toLocaleString() +
+        '<br/>有元素均价: $' + d.pw.toFixed(2) + '<br/>无元素均价: $' + d.pwo.toFixed(2) +
+        '<br/>有元素销量: ' + d.sw.toLocaleString() + '<br/>无元素销量: ' + d.swo.toLocaleString() +
+        '<br/>有元素ASIN数: ' + d.size;
+    }
+  },
+  grid: { left: 80, right: 50, top: 50, bottom: 50 },
+  xAxis: {
+    type: 'value', name: '价格差 ($)',
+    splitLine: splitLineY,
+    axisLine: { lineStyle: { color: '#ccc' } }
+  },
+  yAxis: {
+    type: 'value', name: '销量差 (件)',
+    axisLabel: { formatter: v => fmtWan(v) },
+    splitLine: splitLineY,
+    axisLine: { lineStyle: { color: '#ccc' } }
+  },
+  series: [{
+    type: 'scatter',
+    data: data19,
+    symbolSize: function(d) { return 10 + 30 * Math.sqrt(d.size / 81); },
+    itemStyle: { color: COLORS[0], opacity: 0.75 },
+    label: {
+      show: true, position: 'right', fontSize: 11, color: '#333',
+      formatter: function(p) { return p.data.name; }
+    },
+    markLine: {
+      silent: true, symbol: 'none',
+      lineStyle: { color: '#999', type: 'dashed', width: 1 },
+      data: [{ xAxis: 0 }, { yAxis: 0 }]
+    }
+  }]
+};
+
+/* ============ 图20 质量星级分布-堆积柱 ============ */
+const cats20 = ['潮玩盲盒/IP收藏相机', '基础便携/钥匙扣相机', '翻屏自拍/Vlog相机'];
+const opt20 = {
+  tooltip: {
+    trigger: 'axis',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    textStyle: { color: '#fff' },
+    axisPointer: { type: 'shadow' }
+  },
+  legend: legendTop,
+  grid: { left: 60, right: 40, top: 60, bottom: 60 },
+  xAxis: {
+    type: 'category', data: cats20,
+    axisLabel: { fontSize: 11 }
+  },
+  yAxis: {
+    type: 'value', name: 'ASIN数',
+    splitLine: splitLineY
+  },
+  color: COLORS,
+  series: [
+    { name: '三星半及以下', type: 'bar', stack: 'star', data: [7, 21, 4], barWidth: '50%' },
+    { name: '四星', type: 'bar', stack: 'star', data: [4, 11, 3] },
+    { name: '四星半', type: 'bar', stack: 'star', data: [6, 12, 1] },
+    { name: '五星', type: 'bar', stack: 'star', data: [4, 10, 3] }
+  ]
+};
+
+/* ============ 注册图表 ============ */
+const chartOpts = [opt1, opt2, opt3, opt4, opt5, opt6, opt7, opt8, opt9, opt10,
+                   opt11, opt12, opt13, opt14, opt15, opt16, opt17, opt18, opt19, opt20];
+
+const chartTitles = [
+  '',
+  '不同销量层级的销量与销售额贡献',
+  '产品类型销量和销售额对比',
+  '历史销售趋势',
+  '关键词搜索量趋势',
+  '关键词ABA排名趋势',
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+  ''
+];
+
+/* ============ 渲染逻辑 ============ */
+(function() {
+  const params = new URLSearchParams(location.search);
+  let id = parseInt(params.get('id')) || 1;
+  if (id < 1 || id > 20) id = 1;
+
+  const titleEl = document.getElementById('chartTitle');
+  const title = chartTitles[id - 1];
+  if (title) {
+    titleEl.textContent = title;
+  } else {
+    titleEl.style.display = 'none';
+  }
+
+  const chart = echarts.init(document.getElementById('singleChart'));
+  chart.setOption(chartOpts[id - 1]);
+
+  window.addEventListener('resize', function() { chart.resize(); });
+  setTimeout(function() { chart.resize(); }, 100);
+})();
+</script>
+</body>
+</html>
