@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>P8 / P9｜二级分类 × 价格带</title>
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<title>价格带供给矩阵 · 气泡图</title>
+<script src="https://fastly.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -12,190 +12,340 @@
     background: #f5f7fa; color: #1f2329;
     font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
   }
-  .wrap { padding: 16px; }
-  .wrap.single { padding: 0; height: 100vh; }
+  .wrap { padding: 16px; max-width: 1320px; margin: 0 auto; }
+  .wrap.single { padding: 0; max-width: none; height: 100vh; }
   .card {
-    background: #fff; border-radius: 12px; padding: 12px 14px 8px;
+    background: #fff; border-radius: 12px; padding: 10px 14px 6px;
     box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 20px;
   }
   .wrap.single .card {
     height: 100%; margin: 0; border-radius: 0; box-shadow: none;
     padding: 6px 10px 2px;
   }
-  .chart { width: 100%; height: 560px; }
+  .chart { width: 100%; height: 520px; }
+  .chart.tall { height: 640px; }
   .wrap.single .chart { height: calc(100vh - 8px); }
   .hidden { display: none !important; }
+  .note {
+    font-size: 11px; color: #8a9099; padding: 0 4px 6px; line-height: 1.7;
+  }
 </style>
 </head>
 <body>
 
 <div class="wrap" id="wrap">
-  <div class="card" id="card-1"><div id="chart-1" class="chart"></div></div>
-  <div class="card" id="card-2"><div id="chart-2" class="chart"></div></div>
+  <div class="card" id="card-1">
+    <div id="chart-1" class="chart"></div>
+    <div class="note">气泡面积 = 该价格段月销量；气泡颜色深浅 = 该价格段在架 ASIN 数量。浅色大气泡＝少数 SKU 高产出，深色小气泡＝供给拥挤但走量弱。</div>
+  </div>
+
+  <div class="card" id="card-2">
+    <div id="chart-2" class="chart tall"></div>
+    <div class="note">气泡面积 = 该二级分类在该价格段的月销量；颜色区分产品大类。留白区域代表该价格段无供给或无销量。</div>
+  </div>
 </div>
 
 <script>
-/* ================= 维度 ================= */
-const priceBands = ['<$10','$10–<25','$25–<50','$50–<100','$100–<200',
-                    '$200–<500','$500–<1,000','$1,000–<2,000','≥$2,000'];
+/* ===================== 维度定义 ===================== */
+const priceBands = ['<$10', '$10–<25', '$25–<50', '$50–<100', '$100–<200',
+                    '$200–<500', '$500–<1,000', '$1,000–<2,000', '≥$2,000'];
 
-const cats = [
-  '便携双筒望远镜',
-  '标准全尺寸双筒望远镜',
-  '高倍双筒望远镜',
-  '大口径/低光天文双筒',
-  '便携手持单筒',
-  '高倍便携单筒',
-  '专业观鸟镜/观测镜',
-  '手持夜视双筒',
-  '手持夜视单筒',
-  '头戴/头盔夜视仪',
-  '摄像双筒望远镜'
+const types = ['光学双筒望远镜', '摄像双筒望远镜', '单筒望远镜', '夜视双筒望远镜', '观测镜/观鸟镜'];
+
+/* 表 2：月销量 */
+const volRows = {
+  '光学双筒望远镜': [5810, 42225, 73980, 40824, 24430, 18534, 2000, 698, 0],
+  '摄像双筒望远镜': [0, 0, 0, 581, 1532, 0, 0, 0, 0],
+  '单筒望远镜':     [2463, 11368, 18981, 14608, 4920, 37, 33, 0, 0],
+  '夜视双筒望远镜': [0, 0, 5358, 58480, 13297, 6304, 0, 0, 0],
+  '观测镜/观鸟镜':  [0, 0, 619, 5518, 3761, 2480, 448, 113, 31]
+};
+
+/* 表 1：ASIN 计数 */
+const asinRows = {
+  '光学双筒望远镜': [3, 12, 29, 31, 23, 13, 5, 4, 0],
+  '摄像双筒望远镜': [0, 0, 0, 8, 11, 0, 0, 0, 0],
+  '单筒望远镜':     [16, 25, 43, 25, 8, 1, 1, 0, 0],
+  '夜视双筒望远镜': [0, 0, 21, 52, 20, 7, 0, 0, 0],
+  '观测镜/观鸟镜':  [0, 0, 8, 26, 24, 15, 9, 3, 3]
+};
+
+/* 表 3：二级分类 × 价格段 月销量 */
+const subCats = [
+  { name: '双筒 · 紧凑型',      type: '光学双筒望远镜', data: [5810, 37324, 36001, 4333, 583, 0, 0, 0, 0] },
+  { name: '双筒 · 中尺寸',      type: '光学双筒望远镜', data: [0, 0, 4245, 2370, 751, 908, 216, 0, 0] },
+  { name: '双筒 · 全尺寸',      type: '光学双筒望远镜', data: [0, 0, 7227, 23259, 20011, 16147, 1016, 314, 0] },
+  { name: '双筒 · 大口径',      type: '光学双筒望远镜', data: [0, 4901, 26507, 10862, 3085, 1479, 768, 384, 0] },
+  { name: '摄像 · 摄像双筒',    type: '摄像双筒望远镜', data: [0, 0, 0, 581, 1532, 0, 0, 0, 0] },
+  { name: '单筒 · 紧凑型',      type: '单筒望远镜',     data: [2209, 2208, 1028, 2977, 4347, 37, 0, 0, 0] },
+  { name: '单筒 · 标准型',      type: '单筒望远镜',     data: [175, 3916, 10095, 7548, 573, 0, 33, 0, 0] },
+  { name: '单筒 · 大口径',      type: '单筒望远镜',     data: [79, 5244, 7858, 4083, 0, 0, 0, 0, 0] },
+  { name: '夜视 · 数码夜视双筒', type: '夜视双筒望远镜', data: [0, 0, 5358, 58480, 13297, 6304, 0, 0, 0] },
+  { name: '观鸟镜 · 紧凑型',    type: '观测镜/观鸟镜',  data: [0, 0, 619, 947, 101, 0, 38, 0, 8] },
+  { name: '观鸟镜 · 中型',      type: '观测镜/观鸟镜',  data: [0, 0, 0, 4006, 58, 312, 97, 0, 12] },
+  { name: '观鸟镜 · 全尺寸',    type: '观测镜/观鸟镜',  data: [0, 0, 0, 565, 3323, 1994, 180, 113, 11] },
+  { name: '观鸟镜 · 超大口径',  type: '观测镜/观鸟镜',  data: [0, 0, 0, 0, 279, 174, 133, 0, 0] }
 ];
 
-const colors = [
-  '#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de',
-  '#3ba272', '#fc8452', '#9a60b4', '#ea7ccc', '#48b3bd',
-  '#7c4dff'
-];
-
-/* ================= P8 月销量 ================= */
-const volRows = [
-  [1874, 15866, 14035, 2756,  370,    0,   0,   0, 0], // 便携双筒望远镜
-  [   0,     0,  1394, 8261, 5565, 5609, 263,  81, 0], // 标准全尺寸双筒望远镜
-  [   0,  1190,  9142, 2184, 1566,    0, 452, 432, 0], // 高倍双筒望远镜
-  [   0,   167,   758,  799,  410,    0,   0,   0, 0], // 大口径/低光天文双筒
-  [ 229,   648,  1657, 1667, 1663,   29,   0,   0, 0], // 便携手持单筒
-  [ 370,  1212,  1795, 1903,    0,    0,  39,   0, 0], // 高倍便携单筒
-  [  22,    33,   797,  203,    0,    0,   0,   0, 0], // 专业观鸟镜/观测镜
-  [   0,     0,  3187, 9996, 2662,  455,   0,   0, 0], // 手持夜视双筒
-  [   0,     0,     0,  179,    0,    0,   0,   0, 0], // 手持夜视单筒
-  [   0,     0,     0,   54, 1132,  607,   0,   0, 0], // 头戴/头盔夜视仪
-  [   0,     0,     0,  173,  525,    0,   0,   0, 0]  // 摄像双筒望远镜
-];
-
-/* ================= P9 月销售额（原币，未汇率换算） ================= */
-const amtRows = [
-  [  18721, 308965, 489598, 250654,  61643,       0,      0,      0, 0], // 便携双筒望远镜
-  [      0,      0,  58006, 769464, 803255, 1492428, 105197, 119946, 0], // 标准全尺寸双筒望远镜
-  [      0,  26865, 335109, 145666, 256057,       0, 270148, 674640, 0], // 高倍双筒望远镜
-  [      0,   2504,  37892,  73200,  57164,       0,      0,      0, 0], // 大口径/低光天文双筒
-  [   2062,  11274,  67431, 124864, 218877,   11571,      0,      0, 0], // 便携手持单筒
-  [   2819,  25325,  53189, 112918,      0,       0,  23361,      0, 0], // 高倍便携单筒
-  [    219,    428,  28929,  14636,      0,       0,      0,      0, 0], // 专业观鸟镜/观测镜
-  [      0,      0, 142816, 726606, 337270,  115024,      0,      0, 0], // 手持夜视双筒
-  [      0,      0,      0,  12178,      0,       0,      0,      0, 0], // 手持夜视单筒
-  [      0,      0,      0,   5399, 167245,  145924,      0,      0, 0], // 头戴/头盔夜视仪
-  [      0,      0,      0,  15686,  70098,       0,      0,      0, 0]  // 摄像双筒望远镜
-];
+/* 大类配色（二级图用） */
+const typeColor = {
+  '光学双筒望远镜': '#5470c6',
+  '摄像双筒望远镜': '#4b9b6a',
+  '单筒望远镜':     '#c08a2e',
+  '夜视双筒望远镜': '#c05450',
+  '观测镜/观鸟镜':  '#3a8fa0'
+};
 
 const nf = v => Math.round(v).toLocaleString('en-US');
+const sum = a => a.reduce((x, y) => x + y, 0);
 
-/* ================= 构造堆叠柱状图 ================= */
-function makeOption(rows, title, yName, compact) {
-  const totals = priceBands.map((_, j) => rows.reduce((s, r) => s + r[j], 0));
+/* ===================== 气泡尺寸与颜色工具 ===================== */
+const MAX_VOL = 73980;
+const rOf = v => Math.max(5, Math.sqrt(v / MAX_VOL) * 52);
 
-  const series = cats.map((name, i) => ({
-    name,
-    type: 'bar',
-    stack: 'total',
-    barMaxWidth: 60,
-    emphasis: { focus: 'series' },
-    data: rows[i]
-  }));
+function hex2rgb(h) {
+  return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+}
+function rgb2hex(c) {
+  return '#' + c.map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
+}
+function lerpColor(a, b, t) {
+  const ca = hex2rgb(a), cb = hex2rgb(b);
+  return rgb2hex([0, 1, 2].map(i => ca[i] + (cb[i] - ca[i]) * t));
+}
+function luminance(hex) {
+  const [r, g, b] = hex2rgb(hex);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+const labelColorOn = hex => (luminance(hex) > 0.62 ? '#1f2329' : '#ffffff');
 
-  // 透明系列：只在堆叠顶端显示价格带合计
-  series.push({
-    name: '__total',
-    type: 'bar',
-    stack: 'total',
-    data: priceBands.map(() => 0),
-    itemStyle: { opacity: 0 },
-    label: {
-      show: true,
-      position: 'top',
-      distance: 6,
-      color: '#111',
-      fontWeight: 'bold',
-      fontSize: 11,
-      formatter: p => nf(totals[p.dataIndex])
+/* ===================== 图 1：大类 × 价格段 ===================== */
+const ASIN_MAX = 52;
+
+/* 红橙黄色系：浅黄（供给少）→ 橙 → 深红（供给多） */
+const supplyStops = ['#ffe08a', '#f7912a', '#a41e1e'];
+
+function supplyColor(t) {
+  t = Math.max(0, Math.min(1, t));
+  const n = supplyStops.length - 1;
+  const pos = t * n;
+  const i = Math.min(n - 1, Math.floor(pos));
+  const f = pos - i;
+  return lerpColor(supplyStops[i], supplyStops[i + 1], f);
+}
+
+function buildChart1() {
+  const raw = [];
+  types.forEach((t, ti) => {
+    priceBands.forEach((_, j) => {
+      const v = volRows[t][j];
+      const a = asinRows[t][j];
+      if (!v) return;
+      const k = Math.min(1, a / ASIN_MAX);
+      const color = supplyColor(k);
+      raw.push({
+        value: [j, ti, v, a],
+        itemStyle: { color, borderColor: '#fff', borderWidth: 1.2, shadowBlur: 4, shadowColor: 'rgba(180,60,20,.15)' },
+        label: {
+          show: v >= 15000,
+          position: 'inside',
+          fontSize: 10,
+          fontWeight: 700,
+          color: labelColorOn(color),
+          formatter: () => nf(v)
+        }
+      });
+    });
+  });
+  // 大球先画、小球后画，避免遮挡
+  raw.sort((p, q) => q.value[2] - p.value[2]);
+
+  return {
+    title: {
+      text: '产品大类 × 价格段：销量规模与供给密度气泡矩阵',
+      subtext: '横轴＝实价价格段　纵轴＝产品大类　气泡面积＝月销量　气泡深浅＝在架 ASIN 数（越深供给越多）',
+      left: 'center', top: 8,
+      textStyle: { fontSize: 15, fontWeight: 600, color: '#1f2329' },
+      subtextStyle: { fontSize: 11, color: '#8a9099' }
     },
-    silent: true,
-    legendHoverLink: false,
-    tooltip: { show: false },
-    emphasis: { disabled: true }
+    tooltip: {
+      trigger: 'item', confine: true,
+      backgroundColor: 'rgba(255,255,255,.97)',
+      borderColor: '#e5e7eb', borderWidth: 1,
+      padding: [8, 12],
+      textStyle: { color: '#1f2329', fontSize: 12 },
+      extraCssText: 'box-shadow:0 4px 16px rgba(0,0,0,.1);border-radius:8px;',
+      formatter(p) {
+        const [xi, yi, v, a] = p.value;
+        const per = a ? v / a : 0;
+        return '<b>' + types[yi] + '</b><br/>'
+          + '<span style="color:#8a9099">价格段：</span>' + priceBands[xi] + '<br/>'
+          + '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'
+          + p.color + ';margin-right:5px"></span>月销量：<b>' + nf(v) + '</b> 台<br/>'
+          + '<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + p.color
+          + ';margin-right:5px"></span>在架 ASIN：<b>' + a + '</b> 个<br/>'
+          + '<span style="color:#8a9099">单 ASIN 月均产出：</span>' + nf(per) + ' 台';
+      }
+    },
+    visualMap: {
+      type: 'continuous',
+      dimension: 3,
+      min: 0, max: ASIN_MAX,
+      seriesIndex: 0,
+      orient: 'vertical',
+      right: 12, bottom: 24,
+      itemWidth: 12, itemHeight: 110,
+      text: ['供给多', '供给少'],
+      textStyle: { fontSize: 10, color: '#8a9099' },
+      calculable: false,
+      inRange: { color: supplyStops },
+      formatter: v => Math.round(v) + ' 个'
+    },
+    grid: { left: 118, right: 96, top: 96, bottom: 74 },
+    xAxis: {
+      type: 'category', data: priceBands,
+      name: '价格段',
+      nameLocation: 'middle',
+      nameGap: 30,
+      nameTextStyle: { fontSize: 10, color: '#8a9099' },
+      axisTick: { alignWithLabel: true, lineStyle: { color: '#e5e7eb' } },
+      axisLine: { lineStyle: { color: '#e5e7eb' } },
+      axisLabel: { fontSize: 10, color: '#4e5969', interval: 0 },
+      splitLine: { show: true, lineStyle: { color: '#f4f6f9' } }
+    },
+    yAxis: {
+      type: 'category', data: types, inverse: true,
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: '#e5e7eb' } },
+      axisLabel: { fontSize: 11, color: '#4e5969' },
+      splitLine: { show: true, lineStyle: { color: '#f4f6f9' } }
+    },
+    series: [{
+      name: '月销量',
+      type: 'scatter',
+      data: raw,
+      symbolSize: val => rOf(val[2]),
+      emphasis: {
+        scale: 1.06,
+        itemStyle: { borderColor: '#1f2329', borderWidth: 1.5 }
+      },
+      z: 3
+    }]
+  };
+}
+
+/* ===================== 图 2：二级分类 × 价格段 ===================== */
+function buildChart2() {
+  const catNames = subCats.map(d => d.name);
+  const maxV = Math.max(...subCats.flatMap(d => d.data));
+
+  const series = types.map(t => {
+    const items = [];
+    subCats.forEach((d, yi) => {
+      if (d.type !== t) return;
+      d.data.forEach((v, xi) => {
+        if (!v) return;
+        items.push({
+          value: [xi, yi, v],
+          label: {
+            show: v >= 15000,
+            position: 'inside',
+            fontSize: 10,
+            fontWeight: 700,
+            color: '#ffffff',
+            formatter: () => nf(v)
+          }
+        });
+      });
+    });
+    items.sort((p, q) => q.value[2] - p.value[2]);
+    return {
+      name: t,
+      type: 'scatter',
+      data: items,
+      symbolSize: val => Math.max(5, Math.sqrt(val[2] / maxV) * 52),
+      itemStyle: {
+        color: typeColor[t],
+        borderColor: '#fff',
+        borderWidth: 1.2,
+        shadowBlur: 4,
+        shadowColor: 'rgba(30,60,120,.12)'
+      },
+      emphasis: { scale: 1.06, itemStyle: { borderColor: '#1f2329', borderWidth: 1.5 } },
+      z: 3
+    };
   });
 
   return {
-    color: colors,
     title: {
-      text: title,
-      left: 'center',
-      top: compact ? 2 : 0,
-      textStyle: { fontSize: compact ? 13 : 15, fontWeight: 600 }
+      text: '二级分类 × 价格段：月销量分布气泡矩阵',
+      subtext: '横轴＝实价价格段　纵轴＝二级分类（按产品大类分组）　气泡面积＝月销量',
+      left: 'center', top: 8,
+      textStyle: { fontSize: 15, fontWeight: 600, color: '#1f2329' },
+      subtextStyle: { fontSize: 11, color: '#8a9099' }
     },
     legend: {
-      top: compact ? 22 : 32,
-      type: 'scroll',
-      data: cats,
-      icon: 'roundRect',
-      itemWidth: 12,
-      itemHeight: 12,
-      textStyle: { fontSize: 11 }
+      top: 60, left: 'center',
+      data: types,
+      icon: 'circle',
+      itemWidth: 10, itemHeight: 10, itemGap: 16,
+      textStyle: { fontSize: 11, color: '#4e5969' }
     },
     tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-      confine: true,
-      formatter(params) {
-        const idx = params[0].dataIndex;
-        const items = params
-          .filter(p => p.seriesName !== '__total' && p.value)
-          .sort((a, b) => b.value - a.value);
-        let html = '<b>' + priceBands[idx] + '</b><br/>';
-        items.forEach(p => {
-          html += p.marker + p.seriesName + '：' + nf(p.value) + '<br/>';
-        });
-        html += '<hr style="margin:4px 0;border:none;border-top:1px solid #eee"/>';
-        html += '<b>合计：' + nf(totals[idx]) + '</b>';
-        return html;
+      trigger: 'item', confine: true,
+      backgroundColor: 'rgba(255,255,255,.97)',
+      borderColor: '#e5e7eb', borderWidth: 1,
+      padding: [8, 12],
+      textStyle: { color: '#1f2329', fontSize: 12 },
+      extraCssText: 'box-shadow:0 4px 16px rgba(0,0,0,.1);border-radius:8px;',
+      formatter(p) {
+        const [xi, yi, v] = p.value;
+        const d = subCats[yi];
+        const total = sum(d.data);
+        const share = total ? (v / total * 100).toFixed(1) : '0.0';
+        return '<b>' + d.name + '</b><br/>'
+          + '<span style="color:#8a9099">产品大类：</span>' + d.type + '<br/>'
+          + '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'
+          + p.color + ';margin-right:5px"></span>价格段：' + priceBands[xi] + '<br/>'
+          + '<span style="color:#8a9099">月销量：</span><b>' + nf(v) + '</b> 台'
+          + '（占该二级分类 ' + share + '%）<br/>'
+          + '<span style="color:#8a9099">该二级分类合计：</span>' + nf(total) + ' 台';
       }
     },
-    grid: {
-      left: 70,
-      right: 22,
-      top: compact ? 74 : 86,
-      bottom: 58
-    },
+    grid: { left: 148, right: 40, top: 96, bottom: 74 },
     xAxis: {
-      type: 'category',
-      data: priceBands,
-      axisTick: { alignWithLabel: true },
-      axisLabel: { rotate: 30, fontSize: 11, margin: 12 }
+      type: 'category', data: priceBands,
+      name: '价格段',
+      nameLocation: 'middle',
+      nameGap: 30,
+      nameTextStyle: { fontSize: 10, color: '#8a9099' },
+      axisTick: { alignWithLabel: true, lineStyle: { color: '#e5e7eb' } },
+      axisLine: { lineStyle: { color: '#e5e7eb' } },
+      axisLabel: { fontSize: 10, color: '#4e5969', interval: 0 },
+      splitLine: { show: true, lineStyle: { color: '#f4f6f9' } }
     },
     yAxis: {
-      type: 'value',
-      name: yName,
-      nameTextStyle: { fontSize: 11, padding: [0, 0, 6, 0] },
-      axisLabel: { formatter: v => nf(v), fontSize: 11 },
-      splitLine: { lineStyle: { type: 'dashed', color: '#e5e7eb' } }
+      type: 'category', data: catNames, inverse: true,
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: '#e5e7eb' } },
+      axisLabel: { fontSize: 11, color: '#4e5969' },
+      splitLine: { show: true, lineStyle: { color: '#f4f6f9' } }
     },
     series
   };
 }
 
-/* ================= URL 参数控制：?id=1 / ?id=2 ================= */
+/* ===================== URL 参数：?id=1 / ?id=2 ===================== */
 const params = new URLSearchParams(location.search);
 const id = params.get('id');
 const wrap = document.getElementById('wrap');
-
 const showOne = id === '1' || id === '2';
-if (showOne) wrap.classList.add('single');
 
+if (showOne) wrap.classList.add('single');
 if (id === '1') document.getElementById('card-2').classList.add('hidden');
 if (id === '2') document.getElementById('card-1').classList.add('hidden');
 
-/* ================= 渲染 ================= */
+/* ===================== 渲染 ===================== */
 const charts = {};
 
 function render(domId, option) {
@@ -206,25 +356,10 @@ function render(domId, option) {
   return c;
 }
 
-if (id !== '2') {
-  render('chart-1', makeOption(
-    volRows,
-    'P8｜二级分类 × 价格带：月销量估算合计（堆叠累计）',
-    '月销量估算',
-    showOne
-  ));
-}
+if (id !== '2') render('chart-1', buildChart1());
+if (id !== '1') render('chart-2', buildChart2());
 
-if (id !== '1') {
-  render('chart-2', makeOption(
-    amtRows,
-    'P9｜二级分类 × 价格带：月销售额估算合计（原币，未汇率换算）',
-    '月销售额（原币）',
-    showOne
-  ));
-}
-
-/* ================= 自适应 ================= */
+/* ===================== 自适应 ===================== */
 function resizeAll() {
   Object.values(charts).forEach(c => c.resize());
 }
