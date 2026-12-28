@@ -22,7 +22,7 @@
     height: 100%; margin: 0; border-radius: 0; box-shadow: none;
     padding: 6px 10px 2px;
   }
-  .chart { width: 100%; height: 520px; }
+  .chart { width: 100%; height: 520px; position: relative; }
   .chart.mid { height: 560px; }
   .chart.tall { height: 640px; }
   .wrap.single .chart { height: calc(100vh - 8px); }
@@ -120,57 +120,64 @@ const METRIC = {
   volume: {
     key: 'data', short: '销量', title: '月销量分布气泡矩阵',
     labelMin: 15000, labelText: v => nf(v),
-    note: '气泡直径按该二级分类在该价格段的月销量非线性映射（0.9 次幂，用于拉开量级差异，非严格面积等比）；颜色区分二级分类；点击图内右上角可切换为月销售额视图。留白区域代表该价格段无销量。'
+    note: '气泡直径按该二级分类在该价格段的月销量非线性映射（0.9 次幂，用于拉开量级差异，非严格面积等比）；颜色区分二级分类；无销量的格子留白。'
   },
   revenue: {
     key: 'rev', short: '销售额', title: '月销售额分布气泡矩阵',
     labelMin: 1000000, labelText: v => usdShort(v),
-    note: '气泡直径按该二级分类在该价格段的月销售额非线性映射（0.9 次幂，用于拉开量级差异，非严格面积等比）；颜色区分二级分类；点击图内右上角可切换回月销量视图。留白区域代表该价格段无销售额。'
+    note: '气泡直径按该二级分类在该价格段的月销售额非线性映射（0.9 次幂，用于拉开量级差异，非严格面积等比）；颜色区分二级分类；无销售额的格子留白。'
   }
 };
 
-const SEGS = [
-  { key: 'volume', label: '月销量' },
-  { key: 'revenue', label: '月销售额' }
-];
+/* 画布内切换按钮：rect + text 平铺，跟随 setOption 重建
+   文本按实测字宽居中（canvas measureText），垂直按胶囊中线偏移 7px 居中，
+   位置用容器宽度算成绝对 left，避免右对齐时文本与底框错位 */
+const SEG_W = { volume: 70, revenue: 80 };
 
-/* 画在画布内的切换按钮 */
+const SEG_FONT = '12px "Microsoft YaHei","PingFang SC",sans-serif';
+let segCtx = null;
+function textW(str) {
+  if (!segCtx) segCtx = document.createElement('canvas').getContext('2d');
+  segCtx.font = SEG_FONT;
+  return segCtx.measureText(str).width;
+}
+
 function segGraphic(cur) {
-  let offset = 0;
-  const children = [];
-  SEGS.forEach(function (s) {
-    const active = s.key === cur;
-    const w = 26 + s.label.length * 12;
-    children.push({
-      type: 'rect',
-      left: offset,
-      top: 0,
-      shape: { r: [13, 13], width: w, height: 26 },
-      style: {
-        fill: active ? '#1f2329' : '#ffffff',
-        stroke: active ? '#1f2329' : '#d9dee5',
-        lineWidth: 1,
-        cursor: 'pointer'
+  const rightBase = 26, gap = 8;
+  const revLeft = (document.getElementById('chart-1') || {}).clientWidth - rightBase - SEG_W.revenue;
+  const volLeft = revLeft - gap - SEG_W.volume;
+
+  function pill(key, label, left) {
+    const active = cur === key;
+    const w = SEG_W[key], h = 26, top = 10;
+    return [
+      {
+        type: 'rect', left: left, top: top,
+        shape: { width: w, height: h, r: h / 2 },
+        style: {
+          fill: active ? '#1f2329' : '#ffffff',
+          stroke: active ? '#1f2329' : '#d9dee5',
+          cursor: 'pointer'
+        },
+        onclick: function () { applyMetric(key); }
       },
-      onclick: function () { applyMetric(s.key); }
-    });
-    children.push({
-      type: 'text',
-      left: offset,
-      top: 5,
-      style: {
-        text: s.label,
-        width: w,
-        fill: active ? '#ffffff' : '#4e5969',
-        font: '12px "Microsoft YaHei","PingFang SC",sans-serif',
-        textAlign: 'center',
-        cursor: 'pointer'
-      },
-      onclick: function () { applyMetric(s.key); }
-    });
-    offset += w + 8;
-  });
-  return [{ type: 'group', right: 34, top: 10, children: children }];
+      {
+        type: 'text', left: left + (w - textW(label)) / 2, top: top + h / 2 - 7,
+        style: {
+          text: label,
+          fill: active ? '#ffffff' : '#4e5969',
+          font: SEG_FONT,
+          cursor: 'pointer'
+        },
+        onclick: function () { applyMetric(key); }
+      }
+    ];
+  }
+
+  return [].concat(
+    pill('volume', '月销量', volLeft),
+    pill('revenue', '月销售额', revLeft)
+  );
 }
 
 /* ===================== 图 1：二级分类 × 价格段 ===================== */
@@ -402,8 +409,11 @@ function render(domId, option) {
   return c;
 }
 
+let currentMetric = initMetric;
+
 function applyMetric(metricKey) {
   if (!chart1) return;
+  currentMetric = metricKey;
   chart1.setOption(buildChart1(metricKey), true);
   const note = document.getElementById('note-1');
   if (note) note.textContent = METRIC[metricKey].note;
@@ -426,6 +436,8 @@ if (showOne) {
 /* ===================== 自适应 ===================== */
 function resizeAll() {
   Object.values(charts).forEach(c => c.resize());
+  /* 按钮按容器宽度定位，尺寸变化后重排 */
+  if (chart1) chart1.setOption(buildChart1(currentMetric), true);
 }
 window.addEventListener('resize', resizeAll);
 
