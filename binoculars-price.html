@@ -491,11 +491,12 @@ function buildChart4() {
     xAxis: {
       type: 'category', data: priceBands,
       name: '价格段', nameLocation: 'middle', nameGap: 30,
-      axisLabel: { fontSize: 10, interval: 0 },
+      axisLabel: { fontSize: 10, interval: 0, color: '#4e5969' },
       axisLine: { lineStyle: { color: '#e5e7eb' } }
     },
     yAxis: {
       type: 'value', name: '月销量（台）',
+      axisLabel: { fontSize: 10, color: '#4e5969' },
       axisLine: { lineStyle: { color: '#e5e7eb' } },
       splitLine: { lineStyle: { color: '#f4f6f9' } }
     },
@@ -517,7 +518,6 @@ function buildChart4() {
     ]
   };
 }
-
 /* ===================== URL 参数：?id=1 / ?id=2 / ?id=3 / ?id=4 ===================== */
 const params = new URLSearchParams(location.search);
 const id = params.get('id');
