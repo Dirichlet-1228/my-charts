@@ -23,7 +23,7 @@
     padding: 6px 10px 2px;
   }
   .chart { width: 100%; height: 520px; }
-  .chart.mid { height: 560px; }
+  .chart.mid { height: 600px; }
   .chart.tall { height: 640px; }
   .wrap.single .chart { height: calc(100vh - 8px); }
   .hidden { display: none !important; }
@@ -37,12 +37,12 @@
 <div class="wrap" id="wrap">
   <div class="card" id="card-1">
     <div id="chart-1" class="chart mid"></div>
-    <div class="note">气泡面积＝该二级分类在该价格段的月销量</div>
+    <div class="note">气泡直径按销量的 0.9 次幂映射（非线性放大，便于看清量级差异，非严格面积等比），最大约 64px、最小约 4px；颜色区分二级分类（摄像双筒暖橙单独标出）。留白区域代表该价格段无销量。</div>
   </div>
 
   <div class="card" id="card-2">
     <div id="chart-2" class="chart tall"></div>
-    <div class="note">左环＝销量结构占比，右环＝销售额结构占比</div>
+    <div class="note">左环＝销量结构占比，右环＝销售额结构占比；标签只显示百分比，绝对值见 tooltip。</div>
   </div>
 </div>
 
@@ -89,54 +89,69 @@ const subCats = [
   }
 ];
 
-/* ===== 统一二级分类配色，图1、图2共用 ===== */
+/* ===================== 统一配色：五类同源，两张图共用一套颜色 =====================
+   光学四类走冷色族（蓝 / 青 / 紫 / 绿），摄像双筒单独用暖橙 —— 既区分二级分类，
+   又在同一张图里暗示「光学 vs 摄像」的大类关系；饱和度统一压到中档，避免大色块刺眼。 */
 const subCatColor = {
-  '紧凑型双筒': '#1E6FFF',   /* 蓝 */
-  '中尺寸双筒': '#13C2C2',   /* 青 */
-  '全尺寸双筒': '#722ED1',   /* 紫 */
-  '大口径双筒': '#52C41A',   /* 绿 */
-  '摄像双筒':   '#FF6B35'    /* 橙 */
+  '紧凑型双筒': '#4C7EF3',   /* 蓝 */
+  '中尺寸双筒': '#14B1A6',   /* 青 */
+  '全尺寸双筒': '#7A6FF0',   /* 紫 */
+  '大口径双筒': '#4FAE6E',   /* 绿 */
+  '摄像双筒':   '#F08A3C'    /* 暖橙 */
 };
 
 const nf = v => Math.round(v).toLocaleString('en-US');
+
+/* 气泡配色：填充略降饱和 + 白色描边，保证同色气泡重叠时仍能分辨边界 */
+function bubbleStyle(name) {
+  return {
+    color: subCatColor[name],
+    colorAlpha: 0.92,
+    borderColor: '#ffffff',
+    borderWidth: 1.4,
+    shadowBlur: 6,
+    shadowColor: 'rgba(31,35,41,.10)',
+    opacity: 1
+  };
+}
 
 /* ===================== 图 1：二级分类 × 价格段 ===================== */
 function buildChart1() {
   const maxV = Math.max(...subCats.flatMap(d => d.data));
 
-  const series = subCats.map(cat => {
+  /* 气泡直径：销量的幂函数映射。指数 0.9（比平方根的 0.5 压缩弱得多），
+     3.7 万台直径约 64px、2.6 万台约 45px、7 千台约 14px、千台级约 4px，
+     量级差一眼可见；代价是面积不再严格等比重销量，图中已注明口径。 */
+  const sizeOf = v => Math.max(4, Math.pow(v / maxV, 0.9) * 64);
+
+  const series = subCats.map(d => {
     const items = [];
-    cat.data.forEach((v, xi) => {
+    d.data.forEach((v, xi) => {
       if (!v) return;
       items.push({
-        value: [xi, subCats.indexOf(cat), v],
+        value: [xi, subCats.indexOf(d), v],
         label: {
           show: v >= 15000,
           position: 'inside',
           fontSize: 10,
-          fontWeight: 700,
-          color: '#ffffff',
+          fontWeight: 600,
+          color: 'rgba(255,255,255,.96)',
+          textBorderColor: 'rgba(0,0,0,.22)',
+          textBorderWidth: 1,
           formatter: () => nf(v)
         }
       });
     });
-    items.sort((p, q) => q.value[2] - p.value[2]);
 
     return {
-      name: cat.name,
+      name: d.name,
       type: 'scatter',
       data: items,
-      symbolSize: val => Math.max(5, Math.sqrt(val[2] / maxV) * 36),
-      itemStyle: {
-        color: subCatColor[cat.name],
-        borderColor: '#fff',
-        borderWidth: 1.2,
-        shadowBlur: 4,
-        shadowColor: 'rgba(30,60,120,.12)'
-      },
+      symbolSize: val => sizeOf(val[2]),
+      itemStyle: bubbleStyle(d.name),
       emphasis: {
-        scale: 1.06,
-        itemStyle: { borderColor: '#1f2329', borderWidth: 1.5 }
+        scale: 1.05,
+        itemStyle: { borderColor: '#1f2329', borderWidth: 1.6, shadowBlur: 10 }
       },
       z: 3
     };
@@ -145,16 +160,16 @@ function buildChart1() {
   return {
     title: {
       text: '二级分类 × 价格段：月销量分布气泡矩阵',
-      subtext: '气泡面积＝月销量',
+      subtext: '横轴＝实价价格段　纵轴＝二级分类（每类独立配色）　气泡直径≈销量^0.9',
       left: 'center', top: 8,
       textStyle: { fontSize: 15, fontWeight: 600, color: '#1f2329' },
       subtextStyle: { fontSize: 11, color: '#8a9099' }
     },
     legend: {
-      top: 60, left: 'center',
+      top: 58, left: 'center',
       data: subCats.map(d => d.name),
       icon: 'circle',
-      itemWidth: 10, itemHeight: 10, itemGap: 18,
+      itemWidth: 9, itemHeight: 9, itemGap: 16,
       textStyle: { fontSize: 11, color: '#4e5969' }
     },
     tooltip: {
@@ -171,7 +186,7 @@ function buildChart1() {
         return '<b>' + d.name + '</b><br/>'
           + '<span style="color:#8a9099">产品类型：</span>' + d.type + '<br/>'
           + '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'
-          + p.color + ';margin-right:5px"></span>价格段：' + priceBands[xi] + '<br/>'
+          + subCatColor[d.name] + ';margin-right:5px"></span>价格段：' + priceBands[xi] + '<br/>'
           + '<span style="color:#8a9099">月销量：</span><b>' + nf(v) + '</b> 台'
           + '（占该二级分类 ' + share + '%）<br/>'
           + '<span style="color:#8a9099">该二级分类合计：</span>' + nf(d.total) + ' 台<br/>'
@@ -196,10 +211,17 @@ function buildChart1() {
       inverse: true,
       axisTick: { show: false },
       axisLine: { lineStyle: { color: '#e5e7eb' } },
-      axisLabel: { fontSize: 11, color: '#4e5969' },
+      axisLabel: {
+        fontSize: 11,
+        color: '#4e5969',
+        formatter: v => v === '摄像双筒' ? '{w|' + v + '}' : v,
+        rich: {
+          w: { color: subCatColor['摄像双筒'], fontWeight: 700, fontSize: 11 }
+        }
+      },
       splitLine: { show: true, lineStyle: { color: '#f4f6f9' } }
     },
-    series
+    series: series
   };
 }
 
@@ -218,10 +240,10 @@ function buildChart2() {
       itemStyle: { color: subCatColor[d.name] },
       label: {
         position: small ? 'outside' : 'inside',
-        color: small ? '#4e5969' : '#ffffff',
+        color: small ? '#4e5969' : 'rgba(255,255,255,.96)',
         formatter: () => pct + '%'
       },
-      labelLine: { show: small }
+      labelLine: { show: small, lineStyle: { color: '#c9cdd4' } }
     };
   });
 
@@ -231,7 +253,7 @@ function buildChart2() {
   return {
     title: {
       text: '市场结构占比：销量 vs 销售额',
-      subtext: '左环＝销量结构　右环＝销售额结构',
+      subtext: '左环＝销量结构　右环＝销售额结构　标签＝占比，绝对值见 tooltip',
       left: 'center', top: 8,
       textStyle: { fontSize: 15, fontWeight: 600, color: '#1f2329' },
       subtextStyle: { fontSize: 11, color: '#8a9099' }
@@ -240,7 +262,7 @@ function buildChart2() {
       bottom: 12, left: 'center',
       data: subCats.map(d => d.name),
       icon: 'circle',
-      itemWidth: 10, itemHeight: 10, itemGap: 16,
+      itemWidth: 9, itemHeight: 9, itemGap: 16,
       textStyle: { fontSize: 11, color: '#4e5969' }
     },
     tooltip: {
