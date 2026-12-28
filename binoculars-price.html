@@ -27,6 +27,14 @@
   .chart.tall { height: 640px; }
   .wrap.single .chart { height: calc(100vh - 8px); }
   .hidden { display: none !important; }
+  .switch { display: flex; gap: 8px; justify-content: center; padding: 6px 0 0; }
+  .seg {
+    border: 1px solid #d9dee5; background: #fff; color: #4e5969;
+    font-size: 12px; padding: 5px 14px; border-radius: 14px;
+    cursor: pointer; transition: all .15s;
+    font-family: inherit;
+  }
+  .seg.active { background: #1f2329; color: #fff; border-color: #1f2329; }
   .note {
     font-size: 11px; color: #8a9099; padding: 0 4px 6px; line-height: 1.7;
   }
@@ -36,8 +44,12 @@
 
 <div class="wrap" id="wrap">
   <div class="card" id="card-1">
+    <div class="switch" id="switch">
+      <button class="seg" data-metric="volume">月销量</button>
+      <button class="seg" data-metric="revenue">月销售额</button>
+    </div>
     <div id="chart-1" class="chart mid"></div>
-    <div class="note">气泡直径按该二级分类在该价格段的月销量非线性映射（0.9 次幂，用于拉开量级差异，非严格面积等比）；颜色区分二级分类。留白区域代表该价格段无销量。</div>
+    <div class="note" id="note-1"></div>
   </div>
 
   <div class="card" id="card-2">
@@ -57,35 +69,45 @@ const subCats = [
     rule: '光学双筒；物镜＜30mm',
     scene: '旅行、演出/赛事、口袋随身、日间快速观察',
     asin: 26, total: 84051, revenue: 2394869, avg: 28.49,
-    data: [43134, 36001, 471, 3862, 409, 174, 0, 0, 0, 0]
+    data:    [43134, 36001, 471, 3862, 409, 174, 0, 0, 0, 0],
+    rev:     [787462, 1134276, 32946, 364312, 46824, 29049, 0, 0, 0, 0],
+    asinBand:[11, 7, 1, 4, 2, 1, 0, 0, 0, 0]
   },
   {
     name: '中尺寸双筒', type: '光学双筒望远镜',
     rule: '光学双筒；30mm≤物镜＜40mm',
     scene: '徒步、旅行、日间观鸟，便携与观察均衡',
     asin: 14, total: 8490, revenue: 1042877, avg: 122.84,
-    data: [0, 4245, 2370, 0, 0, 751, 0, 908, 216, 0]
+    data:    [0, 4245, 2370, 0, 0, 751, 0, 908, 216, 0],
+    rev:     [0, 170386, 163530, 0, 0, 135848, 0, 404849, 168264, 0],
+    asinBand:[0, 9, 1, 0, 0, 2, 0, 1, 1, 0]
   },
   {
     name: '全尺寸双筒', type: '光学双筒望远镜',
     rule: '光学双筒；40mm≤物镜＜50mm',
     scene: '观鸟、狩猎、野生动物等主流户外观察',
     asin: 38, total: 67974, revenue: 10244513, avg: 150.71,
-    data: [0, 7227, 5009, 18250, 19282, 729, 14658, 1489, 1016, 314]
+    data:    [0, 7227, 5009, 18250, 19282, 729, 14658, 1489, 1016, 314],
+    rev:     [0, 270895, 308601, 1767998, 2762730, 120076, 3366780, 622521, 604300, 420612],
+    asinBand:[0, 5, 5, 6, 5, 3, 6, 3, 2, 3]
   },
   {
     name: '大口径双筒', type: '光学双筒望远镜',
     rule: '光学双筒；物镜≥50mm',
     scene: '弱光、天文、远距离及固定点位观察',
     asin: 42, total: 47986, revenue: 3686719, avg: 76.83,
-    data: [4901, 26507, 5642, 5220, 1853, 1232, 1421, 58, 768, 384]
+    data:    [4901, 26507, 5642, 5220, 1853, 1232, 1421, 58, 768, 384],
+    rev:     [107798, 926998, 326040, 453236, 223025, 207770, 354917, 10057, 454802, 622076],
+    asinBand:[4, 8, 8, 6, 7, 3, 2, 1, 2, 1]
   },
   {
     name: '摄像双筒', type: '摄像双筒望远镜',
     rule: '摄像双筒望远镜；不按光学口径细分',
     scene: '观察同时拍照/录像，适合观鸟、旅行和户外记录',
     asin: 19, total: 2113, revenue: 255163, avg: 120.76,
-    data: [0, 0, 2, 579, 1370, 162, 0, 0, 0, 0]
+    data:    [0, 0, 2, 579, 1370, 162, 0, 0, 0, 0],
+    rev:     [0, 0, 119, 61149, 169640, 24255, 0, 0, 0, 0],
+    asinBand:[0, 0, 1, 7, 8, 3, 0, 0, 0, 0]
   }
 ];
 
@@ -100,24 +122,50 @@ const subCatColor = {
 
 const nf = v => Math.round(v).toLocaleString('en-US');
 
+/* 金额简写，用于气泡内文字 */
+function usdShort(v) {
+  if (v >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
+  if (v >= 1e3) return '$' + Math.round(v / 1e3) + 'K';
+  return '$' + v;
+}
+
+/* 两种视图的元信息 */
+const METRIC = {
+  volume: {
+    key: 'data', short: '销量', unit: '台',
+    title: '月销量分布气泡矩阵',
+    note: '气泡直径按该二级分类在该价格段的月销量非线性映射（0.9 次幂，用于拉开量级差异，非严格面积等比）；颜色区分二级分类。留白区域代表该价格段无销量。',
+    labelMin: 15000,
+    labelText: v => nf(v)
+  },
+  revenue: {
+    key: 'rev', short: '销售额', unit: '美元',
+    title: '月销售额分布气泡矩阵',
+    note: '气泡直径按该二级分类在该价格段的月销售额非线性映射（0.9 次幂，用于拉开量级差异，非严格面积等比）；颜色区分二级分类。留白区域代表该价格段无销售额。',
+    labelMin: 1000000,
+    labelText: v => usdShort(v)
+  }
+};
+
 /* ===================== 图 1：二级分类 × 价格段 ===================== */
-function buildChart1() {
-  const maxV = Math.max(...subCats.flatMap(d => d.data));
+function buildChart1(metricKey) {
+  const m = METRIC[metricKey];
+  const maxV = Math.max(...subCats.flatMap(d => d[m.key]));
   const sizeOf = v => Math.max(4, Math.pow(v / maxV, 0.9) * 64);
 
   const series = subCats.map(cat => {
     const items = [];
-    cat.data.forEach((v, xi) => {
+    cat[m.key].forEach((v, xi) => {
       if (!v) return;
       items.push({
         value: [xi, subCats.indexOf(cat), v],
         label: {
-          show: v >= 15000,
+          show: v >= m.labelMin,
           position: 'inside',
           fontSize: 10,
           fontWeight: 700,
           color: '#ffffff',
-          formatter: () => nf(v)
+          formatter: () => m.labelText(v)
         }
       });
     });
@@ -145,8 +193,8 @@ function buildChart1() {
 
   return {
     title: {
-      text: '二级分类 × 价格段：月销量分布气泡矩阵',
-      subtext: '横轴＝实价价格段　纵轴＝二级分类　气泡直径≈销量^0.9　颜色区分二级分类',
+      text: '二级分类 × 价格段：' + m.title,
+      subtext: '横轴＝实价价格段　纵轴＝二级分类　气泡直径≈' + m.short + '^0.9　颜色区分二级分类',
       left: 'center', top: 8,
       textStyle: { fontSize: 15, fontWeight: 600, color: '#1f2329' },
       subtextStyle: { fontSize: 11, color: '#8a9099' }
@@ -166,16 +214,25 @@ function buildChart1() {
       textStyle: { color: '#1f2329', fontSize: 12 },
       extraCssText: 'box-shadow:0 4px 16px rgba(0,0,0,.1);border-radius:8px;',
       formatter(p) {
-        const [xi, yi, v] = p.value;
+        const xi = p.value[0];
+        const yi = p.value[1];
         const d = subCats[yi];
-        const share = d.total ? (v / d.total * 100).toFixed(1) : '0.0';
+        const vol = d.data[xi];
+        const rev = d.rev[xi];
+        const asp = vol ? (rev / vol) : 0;
+        const volShare = d.total ? (vol / d.total * 100).toFixed(1) : '0.0';
+        const revShare = d.revenue ? (rev / d.revenue * 100).toFixed(1) : '0.0';
         return '<b>' + d.name + '</b><br/>'
           + '<span style="color:#8a9099">产品类型：</span>' + d.type + '<br/>'
           + '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'
-          + p.color + ';margin-right:5px"></span>价格段：' + priceBands[xi] + '<br/>'
-          + '<span style="color:#8a9099">月销量：</span><b>' + nf(v) + '</b> 台'
-          + '（占该二级分类 ' + share + '%）<br/>'
-          + '<span style="color:#8a9099">该二级分类合计：</span>' + nf(d.total) + ' 台<br/>'
+          + subCatColor[d.name] + ';margin-right:5px"></span>价格段：' + priceBands[xi] + '<br/>'
+          + '<span style="color:#8a9099">ASIN 数量：</span>' + nf(d.asinBand[xi]) + ' 款<br/>'
+          + '<span style="color:#8a9099">月销量：</span><b>' + nf(vol) + '</b> 台'
+          + '（占该品类 ' + volShare + '%）<br/>'
+          + '<span style="color:#8a9099">月销售额：</span><b>$' + nf(rev) + '</b>'
+          + '（占该品类 ' + revShare + '%）<br/>'
+          + '<span style="color:#8a9099">该价格段均价：</span>$' + asp.toFixed(2) + '<br/>'
+          + '<span style="color:#8a9099">该品类合计：</span>' + nf(d.total) + ' 台 / $' + nf(d.revenue) + '<br/>'
           + '<span style="color:#8a9099">分类规则：</span>' + d.rule;
       }
     },
@@ -294,9 +351,11 @@ function buildChart2() {
   };
 }
 
-/* ===================== URL 参数：?id=1 / ?id=2 ===================== */
+/* ===================== URL 参数：?id=1 / ?id=2，图1支持 &metric=revenue ===================== */
 const params = new URLSearchParams(location.search);
 const id = params.get('id');
+const initMetric = params.get('metric') === 'revenue' ? 'revenue' : 'volume';
+
 const wrap = document.getElementById('wrap');
 const showOne = id === '1' || id === '2';
 
@@ -315,7 +374,27 @@ function render(domId, option) {
   return c;
 }
 
-if (id !== '2') render('chart-1', buildChart1());
+let chart1 = null;
+let currentMetric = initMetric;
+
+function applyMetric(metricKey) {
+  if (!chart1) return;
+  currentMetric = metricKey;
+  chart1.setOption(buildChart1(metricKey), true);
+  document.getElementById('note-1').textContent = METRIC[metricKey].note;
+  document.querySelectorAll('.seg').forEach(b => {
+    b.classList.toggle('active', b.dataset.metric === metricKey);
+  });
+}
+
+if (id !== '2') {
+  chart1 = render('chart-1', buildChart1(initMetric));
+  document.getElementById('note-1').textContent = METRIC[initMetric].note;
+  document.querySelectorAll('.seg').forEach(b => {
+    b.classList.toggle('active', b.dataset.metric === initMetric);
+    b.addEventListener('click', () => applyMetric(b.dataset.metric));
+  });
+}
 if (id !== '1') render('chart-2', buildChart2());
 
 // 单图模式兜底重绘，解决布局滞后空白
