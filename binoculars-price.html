@@ -37,12 +37,12 @@
 <div class="wrap" id="wrap">
   <div class="card" id="card-1">
     <div id="chart-1" class="chart mid"></div>
-    <div class="note">气泡面积＝该二级分类在该价格段的月销量；颜色区分产品大类。留白区域代表该价格段无销量。</div>
+    <div class="note">气泡面积＝该二级分类在该价格段的月销量</div>
   </div>
 
   <div class="card" id="card-2">
     <div id="chart-2" class="chart tall"></div>
-    <div class="note">左环＝销量结构占比，右环＝销售额结构占比；标签只显示百分比，绝对值见 tooltip。</div>
+    <div class="note">左环＝销量结构占比，右环＝销售额结构占比</div>
   </div>
 </div>
 
@@ -89,14 +89,7 @@ const subCats = [
   }
 ];
 
-/* ===== 图1 产品大类配色：保持上一版腾讯16色蓝/橙，本轮不动 ===== */
-const typeColor = {
-  '光学双筒望远镜': '#1E6FFF',
-  '摄像双筒望远镜': '#FF6B35'
-};
-const typeList = ['光学双筒望远镜', '摄像双筒望远镜'];
-
-/* ===== 图2 二级分类配色：本轮只改这里，五个色相分明 ===== */
+/* ===== 统一二级分类配色，图1、图2共用 ===== */
 const subCatColor = {
   '紧凑型双筒': '#1E6FFF',   /* 蓝 */
   '中尺寸双筒': '#13C2C2',   /* 青 */
@@ -111,34 +104,31 @@ const nf = v => Math.round(v).toLocaleString('en-US');
 function buildChart1() {
   const maxV = Math.max(...subCats.flatMap(d => d.data));
 
-  const series = typeList.map(t => {
+  const series = subCats.map(cat => {
     const items = [];
-    subCats.forEach((d, yi) => {
-      if (d.type !== t) return;
-      d.data.forEach((v, xi) => {
-        if (!v) return;
-        items.push({
-          value: [xi, yi, v],
-          label: {
-            show: v >= 15000,
-            position: 'inside',
-            fontSize: 10,
-            fontWeight: 700,
-            color: '#ffffff',
-            formatter: () => nf(v)
-          }
-        });
+    cat.data.forEach((v, xi) => {
+      if (!v) return;
+      items.push({
+        value: [xi, subCats.indexOf(cat), v],
+        label: {
+          show: v >= 15000,
+          position: 'inside',
+          fontSize: 10,
+          fontWeight: 700,
+          color: '#ffffff',
+          formatter: () => nf(v)
+        }
       });
     });
     items.sort((p, q) => q.value[2] - p.value[2]);
 
     return {
-      name: t,
+      name: cat.name,
       type: 'scatter',
       data: items,
       symbolSize: val => Math.max(5, Math.sqrt(val[2] / maxV) * 36),
       itemStyle: {
-        color: typeColor[t],
+        color: subCatColor[cat.name],
         borderColor: '#fff',
         borderWidth: 1.2,
         shadowBlur: 4,
@@ -155,14 +145,14 @@ function buildChart1() {
   return {
     title: {
       text: '二级分类 × 价格段：月销量分布气泡矩阵',
-      subtext: '横轴＝实价价格段　纵轴＝二级分类（按产品大类配色）　气泡面积＝月销量',
+      subtext: '气泡面积＝月销量',
       left: 'center', top: 8,
       textStyle: { fontSize: 15, fontWeight: 600, color: '#1f2329' },
       subtextStyle: { fontSize: 11, color: '#8a9099' }
     },
     legend: {
       top: 60, left: 'center',
-      data: typeList,
+      data: subCats.map(d => d.name),
       icon: 'circle',
       itemWidth: 10, itemHeight: 10, itemGap: 18,
       textStyle: { fontSize: 11, color: '#4e5969' }
@@ -241,7 +231,7 @@ function buildChart2() {
   return {
     title: {
       text: '市场结构占比：销量 vs 销售额',
-      subtext: '左环＝销量结构　右环＝销售额结构　标签＝占比，绝对值见 tooltip',
+      subtext: '左环＝销量结构　右环＝销售额结构',
       left: 'center', top: 8,
       textStyle: { fontSize: 15, fontWeight: 600, color: '#1f2329' },
       subtextStyle: { fontSize: 11, color: '#8a9099' }
