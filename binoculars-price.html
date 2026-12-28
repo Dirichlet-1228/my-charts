@@ -27,14 +27,6 @@
   .chart.tall { height: 640px; }
   .wrap.single .chart { height: calc(100vh - 8px); }
   .hidden { display: none !important; }
-  .switch { display: flex; gap: 8px; justify-content: center; padding: 6px 0 0; }
-  .seg {
-    border: 1px solid #d9dee5; background: #fff; color: #4e5969;
-    font-size: 12px; padding: 5px 14px; border-radius: 14px;
-    cursor: pointer; transition: all .15s;
-    font-family: inherit;
-  }
-  .seg.active { background: #1f2329; color: #fff; border-color: #1f2329; }
   .note {
     font-size: 11px; color: #8a9099; padding: 0 4px 6px; line-height: 1.7;
   }
@@ -44,10 +36,6 @@
 
 <div class="wrap" id="wrap">
   <div class="card" id="card-1">
-    <div class="switch" id="switch">
-      <button class="seg" data-metric="volume">月销量</button>
-      <button class="seg" data-metric="revenue">月销售额</button>
-    </div>
     <div id="chart-1" class="chart mid"></div>
     <div class="note" id="note-1"></div>
   </div>
@@ -122,30 +110,68 @@ const subCatColor = {
 
 const nf = v => Math.round(v).toLocaleString('en-US');
 
-/* 金额简写，用于气泡内文字 */
 function usdShort(v) {
   if (v >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
   if (v >= 1e3) return '$' + Math.round(v / 1e3) + 'K';
   return '$' + v;
 }
 
-/* 两种视图的元信息 */
 const METRIC = {
   volume: {
-    key: 'data', short: '销量', unit: '台',
-    title: '月销量分布气泡矩阵',
-    note: '气泡直径按该二级分类在该价格段的月销量非线性映射（0.9 次幂，用于拉开量级差异，非严格面积等比）；颜色区分二级分类。留白区域代表该价格段无销量。',
-    labelMin: 15000,
-    labelText: v => nf(v)
+    key: 'data', short: '销量', title: '月销量分布气泡矩阵',
+    labelMin: 15000, labelText: v => nf(v),
+    note: '气泡直径按该二级分类在该价格段的月销量非线性映射（0.9 次幂，用于拉开量级差异，非严格面积等比）；颜色区分二级分类；点击图内右上角可切换为月销售额视图。留白区域代表该价格段无销量。'
   },
   revenue: {
-    key: 'rev', short: '销售额', unit: '美元',
-    title: '月销售额分布气泡矩阵',
-    note: '气泡直径按该二级分类在该价格段的月销售额非线性映射（0.9 次幂，用于拉开量级差异，非严格面积等比）；颜色区分二级分类。留白区域代表该价格段无销售额。',
-    labelMin: 1000000,
-    labelText: v => usdShort(v)
+    key: 'rev', short: '销售额', title: '月销售额分布气泡矩阵',
+    labelMin: 1000000, labelText: v => usdShort(v),
+    note: '气泡直径按该二级分类在该价格段的月销售额非线性映射（0.9 次幂，用于拉开量级差异，非严格面积等比）；颜色区分二级分类；点击图内右上角可切换回月销量视图。留白区域代表该价格段无销售额。'
   }
 };
+
+const SEGS = [
+  { key: 'volume', label: '月销量' },
+  { key: 'revenue', label: '月销售额' }
+];
+
+/* 画在画布内的切换按钮 */
+function segGraphic(cur) {
+  let offset = 0;
+  const children = [];
+  SEGS.forEach(function (s) {
+    const active = s.key === cur;
+    const w = 26 + s.label.length * 12;
+    children.push({
+      type: 'rect',
+      left: offset,
+      top: 0,
+      shape: { r: [13, 13], width: w, height: 26 },
+      style: {
+        fill: active ? '#1f2329' : '#ffffff',
+        stroke: active ? '#1f2329' : '#d9dee5',
+        lineWidth: 1,
+        cursor: 'pointer'
+      },
+      onclick: function () { applyMetric(s.key); }
+    });
+    children.push({
+      type: 'text',
+      left: offset,
+      top: 5,
+      style: {
+        text: s.label,
+        width: w,
+        fill: active ? '#ffffff' : '#4e5969',
+        font: '12px "Microsoft YaHei","PingFang SC",sans-serif',
+        textAlign: 'center',
+        cursor: 'pointer'
+      },
+      onclick: function () { applyMetric(s.key); }
+    });
+    offset += w + 8;
+  });
+  return [{ type: 'group', right: 34, top: 10, children: children }];
+}
 
 /* ===================== 图 1：二级分类 × 价格段 ===================== */
 function buildChart1(metricKey) {
@@ -199,6 +225,7 @@ function buildChart1(metricKey) {
       textStyle: { fontSize: 15, fontWeight: 600, color: '#1f2329' },
       subtextStyle: { fontSize: 11, color: '#8a9099' }
     },
+    graphic: segGraphic(metricKey),
     legend: {
       top: 60, left: 'center',
       data: subCats.map(d => d.name),
@@ -365,6 +392,7 @@ if (id === '2') document.getElementById('card-1').classList.add('hidden');
 
 /* ===================== 渲染 ===================== */
 const charts = {};
+let chart1 = null;
 
 function render(domId, option) {
   const el = document.getElementById(domId);
@@ -374,26 +402,17 @@ function render(domId, option) {
   return c;
 }
 
-let chart1 = null;
-let currentMetric = initMetric;
-
 function applyMetric(metricKey) {
   if (!chart1) return;
-  currentMetric = metricKey;
   chart1.setOption(buildChart1(metricKey), true);
-  document.getElementById('note-1').textContent = METRIC[metricKey].note;
-  document.querySelectorAll('.seg').forEach(b => {
-    b.classList.toggle('active', b.dataset.metric === metricKey);
-  });
+  const note = document.getElementById('note-1');
+  if (note) note.textContent = METRIC[metricKey].note;
 }
 
 if (id !== '2') {
   chart1 = render('chart-1', buildChart1(initMetric));
-  document.getElementById('note-1').textContent = METRIC[initMetric].note;
-  document.querySelectorAll('.seg').forEach(b => {
-    b.classList.toggle('active', b.dataset.metric === initMetric);
-    b.addEventListener('click', () => applyMetric(b.dataset.metric));
-  });
+  const note = document.getElementById('note-1');
+  if (note) note.textContent = METRIC[initMetric].note;
 }
 if (id !== '1') render('chart-2', buildChart2());
 
