@@ -103,8 +103,6 @@ const nf = v => Math.round(v).toLocaleString('en-US');
 /* ===================== 图 1：二级分类 × 价格段 ===================== */
 function buildChart1() {
   const maxV = Math.max(...subCats.flatMap(d => d.data));
-
-  /* 气泡直径：销量的 0.9 次幂映射，弱于平方根的压缩，量级差更明显 */
   const sizeOf = v => Math.max(4, Math.pow(v / maxV, 0.9) * 64);
 
   const series = subCats.map(cat => {
@@ -319,6 +317,13 @@ function render(domId, option) {
 
 if (id !== '2') render('chart-1', buildChart1());
 if (id !== '1') render('chart-2', buildChart2());
+
+// 单图模式兜底重绘，解决布局滞后空白
+if (showOne) {
+  setTimeout(() => {
+    Object.values(charts).forEach(c => c.resize());
+  }, 120);
+}
 
 /* ===================== 自适应 ===================== */
 function resizeAll() {
