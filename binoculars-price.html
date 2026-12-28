@@ -37,7 +37,7 @@
 <div class="wrap" id="wrap">
   <div class="card" id="card-1">
     <div id="chart-1" class="chart mid"></div>
-    <div class="note">气泡直径按销量的 0.9 次幂映射（非线性放大，便于看清量级差异，非严格面积等比），最大约 64px、最小约 4px；颜色区分二级分类（摄像双筒暖橙单独标出）。留白区域代表该价格段无销量。</div>
+    <div class="note">气泡直径按销量的 0.9 次幂映射（非线性放大，便于看清量级差异，非严格面积等比）；颜色区分大类；留白代表该价格段无销量。数据快照仅包含光学双筒、摄像双筒。</div>
   </div>
 
   <div class="card" id="card-2">
@@ -47,108 +47,81 @@
 </div>
 
 <script>
-/* ===================== 维度定义 ===================== */
-const priceBands = ['<$10', '$10–<25', '$25–<50', '$50–<100', '$100–<200',
-                    '$200–<500', '$500–<1,000', '$1,000–<2,000', '≥$2,000'];
+/* ===================== 新十档价格区间 ===================== */
+const priceBands = [
+  '<$25',
+  '$25–<50',
+  '$50–<75',
+  '$75–<100',
+  '$100–<150',
+  '$150–<200',
+  '$200–<300',
+  '$300–<500',
+  '$500–<1000',
+  '≥$1000'
+];
 
-const subCats = [
+/* 按你表格整理：光学双筒、摄像双筒，顺序和上面价格段一一对应 */
+const dataByType = [
   {
-    name: '紧凑型双筒', type: '光学双筒望远镜',
-    rule: '光学双筒；物镜＜30mm',
-    scene: '旅行、演出/赛事、口袋随身、日间快速观察',
-    asin: 26, total: 84051, revenue: 2394869, avg: 28.49,
-    data: [5810, 37324, 36001, 4333, 583, 0, 0, 0, 0]
+    name: '光学双筒',
+    color: '#4C7EF3',
+    sales: [48035, 73910, 13562, 27332, 21544, 2886, 16079, 2455, 2000, 698],
+    revenue: [895260, 2497656, 836016, 2585546, 3032579, 492743, 3721697, 1037427, 1227366, 1042688],
+    asin: [15, 28, 16, 16, 14, 9, 8, 5, 5, 4]
   },
   {
-    name: '中尺寸双筒', type: '光学双筒望远镜',
-    rule: '光学双筒；30mm≤物镜＜40mm',
-    scene: '徒步、旅行、日间观鸟，便携与观察均衡',
-    asin: 14, total: 8490, revenue: 1042877, avg: 122.84,
-    data: [0, 0, 4245, 2370, 751, 908, 216, 0, 0]
-  },
-  {
-    name: '全尺寸双筒', type: '光学双筒望远镜',
-    rule: '光学双筒；40mm≤物镜＜50mm',
-    scene: '观鸟、狩猎、野生动物等主流户外观察',
-    asin: 38, total: 67974, revenue: 10244513, avg: 150.71,
-    data: [0, 0, 7227, 23259, 20011, 16147, 1016, 314, 0]
-  },
-  {
-    name: '大口径双筒', type: '光学双筒望远镜',
-    rule: '光学双筒；物镜≥50mm',
-    scene: '弱光、天文、远距离及固定点位观察',
-    asin: 42, total: 47986, revenue: 3686719, avg: 76.83,
-    data: [0, 4901, 26507, 10862, 3085, 1479, 768, 384, 0]
-  },
-  {
-    name: '摄像双筒', type: '摄像双筒望远镜',
-    rule: '摄像双筒望远镜；不按光学口径细分',
-    scene: '观察同时拍照/录像，适合观鸟、旅行和户外记录',
-    asin: 19, total: 2113, revenue: 255163, avg: 120.76,
-    data: [0, 0, 0, 581, 1532, 0, 0, 0, 0]
+    name: '摄像双筒',
+    color: '#F08A3C',
+    sales: [0, 0, 2, 291, 1658, 162, 0, 0, 0, 0],
+    revenue: [0, 0, 119, 26592, 204197, 24255, 0, 0, 0, 0],
+    asin: [0, 0, 1, 6, 9, 3, 0, 0, 0, 0]
   }
 ];
 
-/* ===================== 统一配色：五类同源，两张图共用一套颜色 =====================
-   光学四类走冷色族（蓝 / 青 / 紫 / 绿），摄像双筒单独用暖橙 —— 既区分二级分类，
-   又在同一张图里暗示「光学 vs 摄像」的大类关系；饱和度统一压到中档，避免大色块刺眼。 */
-const subCatColor = {
-  '紧凑型双筒': '#4C7EF3',   /* 蓝 */
-  '中尺寸双筒': '#14B1A6',   /* 青 */
-  '全尺寸双筒': '#7A6FF0',   /* 紫 */
-  '大口径双筒': '#4FAE6E',   /* 绿 */
-  '摄像双筒':   '#F08A3C'    /* 暖橙 */
-};
-
 const nf = v => Math.round(v).toLocaleString('en-US');
 
-/* 气泡配色：填充略降饱和 + 白色描边，保证同色气泡重叠时仍能分辨边界 */
-function bubbleStyle(name) {
+function bubbleStyle(color) {
   return {
-    color: subCatColor[name],
-    colorAlpha: 0.92,
+    color: color,
     borderColor: '#ffffff',
     borderWidth: 1.4,
     shadowBlur: 6,
-    shadowColor: 'rgba(31,35,41,.10)',
-    opacity: 1
+    shadowColor: 'rgba(31,35,41,.10)'
   };
 }
 
-/* ===================== 图 1：二级分类 × 价格段 ===================== */
+/* ===================== 图 1：大类 × 价格段气泡矩阵 ===================== */
 function buildChart1() {
-  const maxV = Math.max(...subCats.flatMap(d => d.data));
-
-  /* 气泡直径：销量的幂函数映射。指数 0.9（比平方根的 0.5 压缩弱得多），
-     3.7 万台直径约 64px、2.6 万台约 45px、7 千台约 14px、千台级约 4px，
-     量级差一眼可见；代价是面积不再严格等比重销量，图中已注明口径。 */
+  const allSales = dataByType.flatMap(t => t.sales);
+  const maxV = Math.max(...allSales);
   const sizeOf = v => Math.max(4, Math.pow(v / maxV, 0.9) * 64);
 
-  const series = subCats.map(d => {
+  const series = dataByType.map((type, yi) => {
     const items = [];
-    d.data.forEach((v, xi) => {
+    type.sales.forEach((v, xi) => {
       if (!v) return;
       items.push({
-        value: [xi, subCats.indexOf(d), v],
+        value: [xi, yi, v],
         label: {
           show: v >= 15000,
           position: 'inside',
           fontSize: 10,
           fontWeight: 600,
-          color: 'rgba(255,255,255,.96)',
-          textBorderColor: 'rgba(0,0,0,.22)',
-          textBorderWidth: 1,
-          formatter: () => nf(v)
+          color: 'rgba(255,255,255,.96)'
+        },
+        extra: {
+          revenue: type.revenue[xi],
+          asin: type.asin[xi]
         }
       });
     });
-
     return {
-      name: d.name,
+      name: type.name,
       type: 'scatter',
       data: items,
       symbolSize: val => sizeOf(val[2]),
-      itemStyle: bubbleStyle(d.name),
+      itemStyle: bubbleStyle(type.color),
       emphasis: {
         scale: 1.05,
         itemStyle: { borderColor: '#1f2329', borderWidth: 1.6, shadowBlur: 10 }
@@ -159,15 +132,15 @@ function buildChart1() {
 
   return {
     title: {
-      text: '二级分类 × 价格段：月销量分布气泡矩阵',
-      subtext: '横轴＝实价价格段　纵轴＝二级分类（每类独立配色）　气泡直径≈销量^0.9',
+      text: '产品大类 × 价格段：月销量分布气泡矩阵',
+      subtext: '横轴＝价格段　纵轴＝产品大类　气泡直径≈销量^0.9',
       left: 'center', top: 8,
       textStyle: { fontSize: 15, fontWeight: 600, color: '#1f2329' },
       subtextStyle: { fontSize: 11, color: '#8a9099' }
     },
     legend: {
       top: 58, left: 'center',
-      data: subCats.map(d => d.name),
+      data: dataByType.map(d => d.name),
       icon: 'circle',
       itemWidth: 9, itemHeight: 9, itemGap: 16,
       textStyle: { fontSize: 11, color: '#4e5969' }
@@ -181,86 +154,81 @@ function buildChart1() {
       extraCssText: 'box-shadow:0 4px 16px rgba(0,0,0,.1);border-radius:8px;',
       formatter(p) {
         const [xi, yi, v] = p.value;
-        const d = subCats[yi];
-        const share = d.total ? (v / d.total * 100).toFixed(1) : '0.0';
-        return '<b>' + d.name + '</b><br/>'
-          + '<span style="color:#8a9099">产品类型：</span>' + d.type + '<br/>'
-          + '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'
-          + subCatColor[d.name] + ';margin-right:5px"></span>价格段：' + priceBands[xi] + '<br/>'
-          + '<span style="color:#8a9099">月销量：</span><b>' + nf(v) + '</b> 台'
-          + '（占该二级分类 ' + share + '%）<br/>'
-          + '<span style="color:#8a9099">该二级分类合计：</span>' + nf(d.total) + ' 台<br/>'
-          + '<span style="color:#8a9099">分类规则：</span>' + d.rule;
+        const t = dataByType[yi];
+        const rev = t.revenue[xi];
+        const asinCnt = t.asin[xi];
+        return `<b>${t.name}</b><br/>
+价格段：${priceBands[xi]}<br/>
+ASIN 数量：${asinCnt}<br/>
+月销量：<b>${nf(v)}</b> 台<br/>
+月销售额：<b>$${nf(rev)}</b>`;
       }
     },
-    grid: { left: 150, right: 40, top: 100, bottom: 74 },
+    grid: { left: 100, right: 40, top: 100, bottom: 90 },
     xAxis: {
       type: 'category', data: priceBands,
       name: '价格段',
       nameLocation: 'middle',
-      nameGap: 30,
+      nameGap: 35,
       nameTextStyle: { fontSize: 10, color: '#8a9099' },
       axisTick: { alignWithLabel: true, lineStyle: { color: '#e5e7eb' } },
       axisLine: { lineStyle: { color: '#e5e7eb' } },
-      axisLabel: { fontSize: 10, color: '#4e5969', interval: 0 },
+      axisLabel: { fontSize: 10, color: '#4e5969', interval: 0, rotate: 30 },
       splitLine: { show: true, lineStyle: { color: '#f4f6f9' } }
     },
     yAxis: {
       type: 'category',
-      data: subCats.map(d => d.name),
+      data: dataByType.map(d => d.name),
       inverse: true,
       axisTick: { show: false },
       axisLine: { lineStyle: { color: '#e5e7eb' } },
-      axisLabel: {
-        fontSize: 11,
-        color: '#4e5969',
-        formatter: v => v === '摄像双筒' ? '{w|' + v + '}' : v,
-        rich: {
-          w: { color: subCatColor['摄像双筒'], fontWeight: 700, fontSize: 11 }
-        }
-      },
+      axisLabel: { fontSize: 11, color: '#4e5969' },
       splitLine: { show: true, lineStyle: { color: '#f4f6f9' } }
     },
-    series: series
+    series
   };
 }
 
-/* ===================== 图 2：双环形结构占比 ===================== */
+/* ===================== 图 2：两类结构占比 双环 ===================== */
 function buildChart2() {
-  const totalVol = subCats.reduce((s, d) => s + d.total, 0);
-  const totalRev = subCats.reduce((s, d) => s + d.revenue, 0);
+  const sumOptSales = dataByType[0].sales.reduce((a, b) => a + b, 0);
+  const sumCamSales = dataByType[1].sales.reduce((a, b) => a + b, 0);
+  const sumOptRev = dataByType[0].revenue.reduce((a, b) => a + b, 0);
+  const sumCamRev = dataByType[1].revenue.reduce((a, b) => a + b, 0);
+  const totalSales = sumOptSales + sumCamSales;
+  const totalRev = sumOptRev + sumCamRev;
 
-  const makeData = (key, total) => subCats.map(d => {
-    const pct = (d[key] / total * 100).toFixed(1);
-    const small = parseFloat(pct) < 3;
+  const volData = [
+    { name: '光学双筒', value: sumOptSales, percent: (sumOptSales / totalSales * 100).toFixed(1), itemStyle: { color: dataByType[0].color } },
+    { name: '摄像双筒', value: sumCamSales, percent: (sumCamSales / totalSales * 100).toFixed(1), itemStyle: { color: dataByType[1].color } }
+  ];
+  const revData = [
+    { name: '光学双筒', value: sumOptRev, percent: (sumOptRev / totalRev * 100).toFixed(1), itemStyle: { color: dataByType[0].color } },
+    { name: '摄像双筒', value: sumCamRev, percent: (sumCamRev / totalRev * 100).toFixed(1), itemStyle: { color: dataByType[1].color } }
+  ];
+
+  const makeLabel = (d) => {
+    const small = parseFloat(d.percent) < 3;
     return {
-      name: d.name,
-      value: d[key],
-      percent: pct,
-      itemStyle: { color: subCatColor[d.name] },
-      label: {
-        position: small ? 'outside' : 'inside',
-        color: small ? '#4e5969' : 'rgba(255,255,255,.96)',
-        formatter: () => pct + '%'
-      },
-      labelLine: { show: small, lineStyle: { color: '#c9cdd4' } }
+      position: small ? 'outside' : 'inside',
+      color: small ? '#4e5969' : 'rgba(255,255,255,.96)',
+      formatter: () => d.percent + '%'
     };
-  });
-
-  const volData = makeData('total', totalVol);
-  const revData = makeData('revenue', totalRev);
+  };
+  volData.forEach(d => d.label = makeLabel(d));
+  revData.forEach(d => d.label = makeLabel(d));
 
   return {
     title: {
       text: '市场结构占比：销量 vs 销售额',
-      subtext: '左环＝销量结构　右环＝销售额结构　标签＝占比，绝对值见 tooltip',
+      subtext: '左环＝销量结构　右环＝销售额结构　光学双筒 vs 摄像双筒',
       left: 'center', top: 8,
       textStyle: { fontSize: 15, fontWeight: 600, color: '#1f2329' },
       subtextStyle: { fontSize: 11, color: '#8a9099' }
     },
     legend: {
       bottom: 12, left: 'center',
-      data: subCats.map(d => d.name),
+      data: dataByType.map(d => d.name),
       icon: 'circle',
       itemWidth: 9, itemHeight: 9, itemGap: 16,
       textStyle: { fontSize: 11, color: '#4e5969' }
@@ -275,15 +243,10 @@ function buildChart2() {
       formatter(p) {
         const isVol = p.seriesName === '销量结构';
         const v = p.data.value;
-        const pct = p.data.percent;
-        return '<b>' + p.name + '</b><br/>'
-          + '<span style="color:#8a9099">指标：</span>' + p.seriesName + '<br/>'
-          + '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'
-          + p.color + ';margin-right:5px"></span>'
-          + (isVol
-              ? '月销量：<b>' + nf(v) + '</b> 台'
-              : '月销售额：<b>$' + nf(v) + '</b>')
-          + '<br/>占比：<b>' + pct + '%</b>';
+        return `<b>${p.name}</b><br/>
+指标：${p.seriesName}<br/>
+${isVol ? '月销量：' : '月销售额：'}<b>${isVol ? nf(v) + ' 台' : '$' + nf(v)}</b><br/>
+占比：<b>${p.data.percent}%</b>`;
       }
     },
     series: [
@@ -327,7 +290,6 @@ if (id === '2') document.getElementById('card-1').classList.add('hidden');
 
 /* ===================== 渲染 ===================== */
 const charts = {};
-
 function render(domId, option) {
   const el = document.getElementById(domId);
   const c = echarts.init(el);
@@ -335,7 +297,6 @@ function render(domId, option) {
   charts[domId] = c;
   return c;
 }
-
 if (id !== '2') render('chart-1', buildChart1());
 if (id !== '1') render('chart-2', buildChart2());
 
@@ -344,7 +305,6 @@ function resizeAll() {
   Object.values(charts).forEach(c => c.resize());
 }
 window.addEventListener('resize', resizeAll);
-
 if (window.ResizeObserver) {
   const ro = new ResizeObserver(resizeAll);
   Object.keys(charts).forEach(k => ro.observe(document.getElementById(k)));
