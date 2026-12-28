@@ -485,17 +485,23 @@ function buildChart4() {
     },
     legend: {
       top: 50, left: 'center',
-      data: ['成熟光学及影像品牌', '消费级及新兴品牌']
+      data: ['成熟光学及影像品牌', '消费级及新兴品牌'],
+      textStyle: { fontSize: 11, color: '#4e5969' }
     },
     grid: { left: 60, right: 30, top: 80, bottom: 70 },
     xAxis: {
       type: 'category', data: priceBands,
-      name: '价格段', nameLocation: 'middle', nameGap: 30,
+      name: '价格段',
+      nameLocation: 'middle',
+      nameGap: 30,
+      nameTextStyle: { fontSize: 10, color: '#4e5969' },
       axisLabel: { fontSize: 10, interval: 0, color: '#4e5969' },
       axisLine: { lineStyle: { color: '#e5e7eb' } }
     },
     yAxis: {
-      type: 'value', name: '月销量（台）',
+      type: 'value',
+      name: '月销量（台）',
+      nameTextStyle: { fontSize: 10, color: '#4e5969' },
       axisLabel: { fontSize: 10, color: '#4e5969' },
       axisLine: { lineStyle: { color: '#e5e7eb' } },
       splitLine: { lineStyle: { color: '#f4f6f9' } }
@@ -518,6 +524,7 @@ function buildChart4() {
     ]
   };
 }
+
 /* ===================== URL 参数：?id=1 / ?id=2 / ?id=3 / ?id=4 ===================== */
 const params = new URLSearchParams(location.search);
 const id = params.get('id');
